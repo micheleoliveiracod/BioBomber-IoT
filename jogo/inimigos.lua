@@ -9,37 +9,25 @@
 local mapa = require("jogo.mapa")
 local colisao = require("jogo.colisao")
 local bombas = require("jogo.bombas")
+local Inimigo = require("jogo.inimigo")   -- fase 4: a classe Inimigo
 
 local inimigos = {}
 
--- Vida de cada tipo (dicionário). Quem não aparece aqui tem 1 de vida.
-inimigos.VIDA = {
-    encapsulada = 2,      -- a cápsula pede duas explosões (fase 2)
-    superbacteria = 6,
-}
-
--- Segundos entre um passo e outro. Quanto menor, mais rápido o inimigo anda.
-inimigos.INTERVALO = {
-    bacteria = 0.7,
-    encapsulada = 0.9,
-    levedura = 1.2,
-    broto = 0.8,
-}
+-- Fase 4: a vida e o intervalo de cada tipo passaram para a classe Inimigo.
+-- Os nomes antigos continuam valendo, apontando para as mesmas tabelas.
+inimigos.VIDA = Inimigo.VIDA
+inimigos.INTERVALO = Inimigo.INTERVALO
 
 -- Quantos brotos uma levedura deixa ao morrer, no máximo.
 inimigos.MAX_BROTOS = 2
 
+-- Quem persegue o defensor em vez de andar ao acaso (fase 4).
+inimigos.PERSEGUIDORES = { influenza = true }
+
 -- TODO 3.9 — Cria um inimigo do tipo dado na célula (c, l).
--- A vida vem do dicionário VIDA. O "or 1" é o valor padrão para quem não está na tabela.
+-- Fase 4: agora quem cria é o construtor da classe (Inimigo.novo).
 function inimigos.novo(tipo, c, l)
-    return {
-        tipo = tipo,
-        c = c,
-        l = l,
-        vida = inimigos.VIDA[tipo] or 1,
-        espera = inimigos.INTERVALO[tipo] or 0.8,   -- tempo até o próximo passo
-        dir = nil,                                   -- direção em que está andando
-    }
+    return Inimigo.novo(tipo, c, l)
 end
 
 -- TODO 3.10 — Cria a lista de inimigos a partir do que o mapa.carregar encontrou (m.inimigos).
@@ -109,31 +97,41 @@ end
 --   - continua na direção em que estava, se der (e às vezes vira, para não ficar previsível);
 --   - se não der, sorteia uma das direções livres (math.random).
 -- "livre" é: dá para andar e não tem outro inimigo lá.
-function inimigos.atualizar(lista, dt, m)
+local function passo_aleatorio(e, lista, m)
+    local livres = {}
+    for _, d in ipairs(bombas.DIRECOES) do
+        local c, l = e.c + d.dc, e.l + d.dl
+        if colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
+            table.insert(livres, d)
+        end
+    end
+
+    local continuar = false
+    if e.dir and math.random() < 0.75 then
+        for _, d in ipairs(livres) do
+            if d == e.dir then continuar = true end
+        end
+    end
+    if not continuar and #livres > 0 then
+        e.dir = livres[math.random(#livres)]
+    end
+    if (continuar or #livres > 0) and e.dir then
+        e.c, e.l = e.c + e.dir.dc, e.l + e.dir.dl
+    end
+end
+
+-- Fase 4: "alvo" (opcional) é o defensor. Os PERSEGUIDORES vão atrás dele com Inimigo:perseguir;
+-- de vez em quando (15%) dão um passo ao acaso, para não ficarem presos atrás de uma parede.
+function inimigos.atualizar(lista, dt, m, alvo)
+    local function ocupado(c, l) return inimigos.em(lista, c, l) ~= nil end
     for _, e in ipairs(lista) do
         e.espera = e.espera - dt
         if e.espera <= 0 then
             e.espera = inimigos.INTERVALO[e.tipo] or 0.8
-
-            local livres = {}
-            for _, d in ipairs(bombas.DIRECOES) do
-                local c, l = e.c + d.dc, e.l + d.dl
-                if colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
-                    table.insert(livres, d)
-                end
-            end
-
-            local continuar = false
-            if e.dir and math.random() < 0.75 then
-                for _, d in ipairs(livres) do
-                    if d == e.dir then continuar = true end
-                end
-            end
-            if not continuar and #livres > 0 then
-                e.dir = livres[math.random(#livres)]
-            end
-            if (continuar or #livres > 0) and e.dir then
-                e.c, e.l = e.c + e.dir.dc, e.l + e.dir.dl
+            if alvo and inimigos.PERSEGUIDORES[e.tipo] and math.random() < 0.85 then
+                e:perseguir(alvo.c, alvo.l, m, ocupado)
+            else
+                passo_aleatorio(e, lista, m)
             end
         end
     end
