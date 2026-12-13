@@ -4,6 +4,10 @@
 -- Todos os módulos do jogo ficam na tabela J. É assim que o F5 consegue recarregar tudo.
 local J = {}
 
+-- Quanto tempo (s) a explosão de anticorpos fica na tela e quanto tempo a mensagem de fim aparece.
+local DURACAO_EXPLOSAO = 0.45
+local ESPERA_FIM = 2.5
+
 -- Tudo o que muda durante a partida fica guardado aqui.
 local estado = {
     nivel = 1,          -- fase atual (de 1 a 10)
@@ -12,6 +16,12 @@ local estado = {
     pontos = 0,
     eliminados = 0,
     agente = nil,       -- FASE 1
+    mapa = nil,         -- FASE 3
+    inimigos = {},      -- FASE 3
+    bombas = {},        -- FASE 3
+    explosoes = {},     -- FASE 3: células com anticorpos na tela { c, l, tempo }
+    situacao = "jogando",   -- FASE 3: "jogando", "vitoria", "derrota" ou "fim"
+    espera = 0,         -- FASE 3: segundos até sair da tela de vitória/derrota
     resultado_testes = nil,
     erro = nil,         -- mensagem de quando algum módulo não carrega
 }
@@ -28,6 +38,15 @@ local function carregar_modulos()
     -- >>> FASE 2 (docs/licoes/fase02.md, passo 5): carregue colisao e dano
     J.colisao = require("jogo.colisao")
     J.dano = require("jogo.dano")
+
+    -- >>> FASE 3 (docs/licoes/fase03.md, passo 6): carregue mapa, bombas e inimigos
+    J.mapa = require("jogo.mapa")
+    J.bombas = require("jogo.bombas")
+    J.inimigos = require("jogo.inimigos")
+end
+
+local function existe_nivel(n)
+    return love.filesystem.getInfo(string.format("niveis/nivel%02d.lua", n)) ~= nil
 end
 
 local function carregar_nivel(n)
@@ -35,10 +54,21 @@ local function carregar_nivel(n)
     estado.dados = require(string.format("niveis.nivel%02d", n))
     estado.resultado_testes = J.testes.resultado(n)
 
+    -- >>> FASE 3 (passo 6): monte o mapa a partir do desenho do nível
+    estado.mapa = J.mapa.carregar(estado.dados.mapa)
+
     -- >>> FASE 1 (passo 5): crie o agente e comece o relógio da fase
-    estado.agente = J.agente.novo(2, 2)
+    -- (na fase 3 o agente passa a nascer no "P" do mapa)
+    estado.agente = J.agente.novo(estado.mapa.inicio.c, estado.mapa.inicio.l)
     estado.tempo = estado.dados.tempo
 
+    -- >>> FASE 3 (passo 7): inimigos, cápsulas e situação da partida
+    estado.inimigos = J.inimigos.criar(estado.mapa.inimigos)
+    estado.bombas = {}
+    estado.explosoes = {}
+    estado.eliminados = 0
+    estado.situacao = "jogando"
+    estado.espera = 0
 end
 
 -- Carrega os módulos. Se der erro, a mensagem aparece na tela e o jogo não fecha.
@@ -61,6 +91,74 @@ local function recarregar()
     iniciar()
 end
 
+-- >>> FASE 3 (passo 7): o que acontece quando o defensor é atingido (por inimigo ou anticorpo)
+local function atingir_agente()
+    if J.dano.agente_atingido(estado.agente) == "fim" then
+        estado.situacao = "derrota"
+        estado.espera = ESPERA_FIM
+    end
+end
+
+-- >>> FASE 3 (passo 8): a cápsula explode e libera anticorpos em cruz
+local function explodir(b)
+    local m = estado.mapa
+    J.mapa.definir(m, b.c, b.l, "piso")   -- a cápsula sai da célula
+
+    for _, p in ipairs(J.bombas.celulas_explosao(m, b)) do
+        table.insert(estado.explosoes, { c = p.c, l = p.l, tempo = DURACAO_EXPLOSAO })
+
+        -- o biofilme é destruído; se a saída estava embaixo dele, ela aparece
+        if J.mapa.tipo(m, p.c, p.l) == "biofilme" then
+            if p.c == m.porta.c and p.l == m.porta.l then
+                J.mapa.definir(m, p.c, p.l, "porta")
+                m.porta.revelada = true
+            else
+                J.mapa.definir(m, p.c, p.l, "piso")
+            end
+        end
+
+        -- inimigos atingidos perdem vida (a regra de cada tipo está no dano.lua da fase 2)
+        for _, e in ipairs(estado.inimigos) do
+            if e.c == p.c and e.l == p.l then
+                e.vida = J.dano.explosao_em_inimigo(e.tipo, e.vida)
+            end
+        end
+
+        -- reação em cadeia: outra cápsula atingida explode logo em seguida
+        for _, outra in ipairs(estado.bombas) do
+            if outra.c == p.c and outra.l == p.l then outra.tempo = 0 end
+        end
+    end
+
+    -- quem morreu sai da lista; a levedura deixa brotos (brotamento)
+    for _, morto in ipairs(J.inimigos.remover_mortos(estado.inimigos)) do
+        estado.eliminados = estado.eliminados + 1
+        if morto.tipo == "levedura" then
+            J.inimigos.brotar(estado.inimigos, morto, m)
+        end
+    end
+end
+
+-- Tem anticorpo na célula (c, l) agora?
+local function explosao_em(c, l)
+    for _, x in ipairs(estado.explosoes) do
+        if x.c == c and x.l == l then return true end
+    end
+    return false
+end
+
+-- Terminou a tela de vitória ou derrota: vai para a próxima fase ou repete a atual.
+local function depois_do_fim()
+    if estado.situacao == "vitoria" and existe_nivel(estado.nivel + 1) then
+        estado.nivel = estado.nivel + 1
+        iniciar()
+    elseif estado.situacao == "vitoria" then
+        estado.situacao = "fim"       -- ainda não há próxima fase
+    else
+        iniciar()                      -- derrota: recomeça a mesma fase
+    end
+end
+
 function love.load(args)
     -- Modo de teste: "lovec . --teste 3" roda os testes da fase 3 e fecha o jogo.
     for i, a in ipairs(args) do
@@ -77,9 +175,48 @@ end
 function love.update(dt)
     if not love.window or estado.erro then return end
 
+    if estado.situacao == "vitoria" or estado.situacao == "derrota" then
+        estado.espera = estado.espera - dt
+        if estado.espera <= 0 then depois_do_fim() end
+        return
+    end
+    if estado.situacao ~= "jogando" then return end
+
     -- >>> FASE 1 (passo 6): desconte o tempo da fase
     estado.tempo = math.max(0, estado.tempo - dt)
 
+    -- >>> FASE 3 (passo 7): lógica da partida
+    local a = estado.agente
+    a.invencivel = math.max(0, a.invencivel - dt)
+
+    J.inimigos.atualizar(estado.inimigos, dt, estado.mapa)
+
+    -- >>> FASE 3 (passo 8): cápsulas que explodiram e anticorpos que somem
+    for _, b in ipairs(J.bombas.atualizar(estado.bombas, dt)) do
+        explodir(b)
+    end
+    for i = #estado.explosoes, 1, -1 do
+        local x = estado.explosoes[i]
+        x.tempo = x.tempo - dt
+        if x.tempo <= 0 then table.remove(estado.explosoes, i) end
+    end
+
+    -- o defensor se machuca ao encostar num inimigo ou ficar no meio dos anticorpos
+    if J.inimigos.em(estado.inimigos, a.c, a.l) or explosao_em(a.c, a.l) then
+        atingir_agente()
+    end
+
+    if estado.situacao ~= "jogando" then return end
+
+    if estado.tempo <= 0 then
+        estado.situacao = "derrota"
+        estado.espera = ESPERA_FIM
+    elseif #estado.inimigos == 0 and estado.mapa.porta.revelada
+        and a.c == estado.mapa.porta.c and a.l == estado.mapa.porta.l then
+        estado.pontos = estado.pontos + J.conversoes.calcular_pontos(estado.eliminados, estado.tempo, a.vidas)
+        estado.situacao = "vitoria"
+        estado.espera = ESPERA_FIM
+    end
 end
 
 function love.keypressed(tecla)
@@ -87,13 +224,32 @@ function love.keypressed(tecla)
     if tecla == "escape" then love.event.quit() return end
     if tecla == "pageup" and estado.nivel < 10 then estado.nivel = estado.nivel + 1 iniciar() return end
     if tecla == "pagedown" and estado.nivel > 1 then estado.nivel = estado.nivel - 1 iniciar() return end
-    if estado.erro then return end
+    if estado.erro or estado.situacao ~= "jogando" then return end
 
     -- >>> FASE 2 (passo 6): mova o agente com as setas/WASD
     local dc, dl = J.agente.direcao(tecla)
     if dc ~= 0 or dl ~= 0 then
         J.agente.mover(estado.agente, dc, dl, estado.mapa)
     end
+
+    -- >>> FASE 3 (passo 8): espaço solta uma cápsula de anticorpos
+    if tecla == "space" then
+        local a = estado.agente
+        if #estado.bombas < a.bombas and J.mapa.tipo(estado.mapa, a.c, a.l) == "piso" then
+            table.insert(estado.bombas, J.bombas.nova(a.c, a.l, a.alcance))
+            J.mapa.definir(estado.mapa, a.c, a.l, "bomba")
+        end
+    end
+end
+
+-- >>> FASE 3 (passo 9): mensagem no meio do mapa
+local function aviso(texto, cor)
+    local largura = J.config.COLUNAS * J.config.TAM_CELULA
+    local y = J.config.LINHAS * J.config.TAM_CELULA / 2 - 30
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.rectangle("fill", 0, y, largura, 60)
+    love.graphics.setColor(cor)
+    love.graphics.printf(texto, 0, y + 22, largura, "center")
 end
 
 function love.draw()
@@ -103,14 +259,49 @@ function love.draw()
         return
     end
 
+    local tam = J.config.TAM_CELULA
     love.graphics.push()
     love.graphics.translate(0, J.ui.TOPO)   -- o mapa começa abaixo da faixa do topo
 
+    -- >>> FASE 3 (passo 9): mapa, cápsulas, anticorpos e inimigos
+    J.mapa.desenhar(estado.mapa, tam)
+    J.bombas.desenhar(estado.bombas, tam)
+    for _, x in ipairs(estado.explosoes) do
+        local cor = J.config.COR_EXPLOSAO
+        love.graphics.setColor(cor[1], cor[2], cor[3], 0.35 + 0.6 * (x.tempo / DURACAO_EXPLOSAO))
+        love.graphics.rectangle("fill", (x.c - 1) * tam + 3, (x.l - 1) * tam + 3, tam - 6, tam - 6, 6)
+    end
+    J.inimigos.desenhar(estado.inimigos, tam)
+
     -- >>> FASE 1 (passo 7): desenhe o agente
-    J.agente.desenhar(estado.agente, J.config.TAM_CELULA)
+    -- (fase 3: pisca enquanto está invencível)
+    if estado.agente.invencivel <= 0 or math.floor(estado.agente.invencivel * 10) % 2 == 0 then
+        J.agente.desenhar(estado.agente, tam)
+    end
+
+    if estado.situacao == "vitoria" then
+        aviso("Infecção controlada! Indo para a próxima fase...", { 0.5, 1, 0.6 })
+    elseif estado.situacao == "derrota" then
+        aviso("O defensor caiu. Recomeçando a fase...", { 1, 0.6, 0.6 })
+    elseif estado.situacao == "fim" then
+        aviso("Você concluiu todas as fases disponíveis!", { 0.6, 0.9, 1 })
+    elseif estado.mapa.porta.revelada and #estado.inimigos > 0
+        and estado.agente.c == estado.mapa.porta.c and estado.agente.l == estado.mapa.porta.l then
+        aviso("A saída só abre depois de eliminar todos os agressores.", { 1, 0.85, 0.4 })
+    end
 
     love.graphics.pop()
 
     J.ui.topo(estado)
     J.ui.painel_lateral(estado)
+
+    -- >>> FASE 3 (passo 9): contagem de inimigos por tipo no painel (pairs percorre o dicionário)
+    local partes = {}
+    for tipo, n in pairs(J.inimigos.contar_por_tipo(estado.inimigos)) do
+        table.insert(partes, tipo .. " " .. n)
+    end
+    table.sort(partes)
+    love.graphics.setColor(1, 0.75, 0.4)
+    love.graphics.printf("Agressores: " .. (#partes > 0 and table.concat(partes, ", ") or "nenhum"),
+        J.ui.PAINEL_X + 16, J.ui.TOPO + 290, 330)
 end
