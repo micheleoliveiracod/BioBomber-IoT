@@ -308,6 +308,7 @@ end
 function love.keypressed(tecla)
     if tecla == "f5" then recarregar() return end
     if tecla == "f11" and J.escala then J.escala.alternar_tela_cheia() return end
+    if tecla == "f2" then estado.modo_professor = not estado.modo_professor return end
     if tecla == "escape" then love.event.quit() return end
     if tecla == "pageup" and estado.nivel < 10 then estado.nivel = estado.nivel + 1 iniciar() return end
     if tecla == "pagedown" and estado.nivel > 1 then estado.nivel = estado.nivel - 1 iniciar() return end
@@ -405,23 +406,23 @@ function love.draw()
 
     love.graphics.pop()
 
-    J.ui.topo(estado)
-    J.ui.painel_lateral(estado)
-
     -- >>> FASE 3 (passo 9): contagem de inimigos por tipo no painel (pairs percorre o dicionário)
     local partes = {}
     for tipo, n in pairs(J.inimigos.contar_por_tipo(estado.inimigos)) do
         table.insert(partes, tipo .. " " .. n)
     end
     table.sort(partes)
-    love.graphics.setColor(1, 0.75, 0.4)
-    love.graphics.printf("Agressores: " .. (#partes > 0 and table.concat(partes, ", ") or "nenhum"),
-        J.ui.PAINEL_X + 16, J.ui.TOPO + 290, 330)
 
+    local extras = { agressores = #partes > 0 and table.concat(partes, ", ") or "nenhum" }
     -- >>> FASE 4 (passo 8): monitor do paciente com a telemetria dos sensores
     if estado.dados.iot then
-        J.painel.desenhar(estado.monitor, J.ui.PAINEL_X + 12, J.ui.TOPO + 312, 336, estado.broker.publicadas)
+        extras.monitor = function(x, y, largura)
+            return J.painel.desenhar(estado.monitor, x, y, largura, estado.broker.publicadas)
+        end
     end
+
+    J.ui.topo(estado)
+    J.ui.painel_lateral(estado, extras)
 
     -- Telas por cima de tudo (jogo/telas.lua). A fonte é guardada e devolvida no fim.
     local fonte_anterior = love.graphics.getFont()

@@ -48,6 +48,7 @@ function painel.receber(p, topico, mensagem)
 end
 
 -- TODO 4.12 — Desenha o monitor: uma linha por sensor, com a carga atual e um gráfico do histórico.
+-- Devolve a altura ocupada, para o painel lateral posicionar o que vem depois.
 function painel.desenhar(p, x, y, largura, mensagens)
     local altura_linha = 30
     local altura = 24 + math.max(1, #p.ordem) * altura_linha
@@ -60,7 +61,7 @@ function painel.desenhar(p, x, y, largura, mensagens)
     if #p.ordem == 0 then
         love.graphics.setColor(0.5, 0.7, 0.6)
         love.graphics.print("aguardando telemetria...", x + 8, y + 26)
-        return
+        return altura
     end
 
     for i, id in ipairs(p.ordem) do
@@ -82,6 +83,7 @@ function painel.desenhar(p, x, y, largura, mensagens)
             love.graphics.line(x1, y1, x2, y2)
         end
     end
+    return altura   -- quem chamou sabe onde o próximo bloco do painel pode começar
 end
 
 return painel
