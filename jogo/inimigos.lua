@@ -1,0 +1,191 @@
+-- Implementacao Fase 3 · Lua: tabelas como lista e como dicionário, ipairs e pairs  (docs/licoes/fase03.md, passo 5)
+--
+-- Informacoes:
+-- jogo/inimigos.lua — os agentes agressores (bactérias, leveduras, vírus...).
+-- Cada inimigo é uma tabela { tipo, c, l, vida, ... } e todos ficam juntos numa lista.
+-- A novidade da fase 3 é a levedura Candida: quando morre, ela se reproduz por BROTAMENTO
+-- e deixa até dois brotos nas células vizinhas.
+
+local mapa = require("jogo.mapa")
+local colisao = require("jogo.colisao")
+local bombas = require("jogo.bombas")
+
+local inimigos = {}
+
+-- Vida de cada tipo (dicionário). Quem não aparece aqui tem 1 de vida.
+inimigos.VIDA = {
+    encapsulada = 2,      -- a cápsula pede duas explosões (fase 2)
+    superbacteria = 6,
+}
+
+-- Segundos entre um passo e outro. Quanto menor, mais rápido o inimigo anda.
+inimigos.INTERVALO = {
+    bacteria = 0.7,
+    encapsulada = 0.9,
+    levedura = 1.2,
+    broto = 0.8,
+}
+
+-- Quantos brotos uma levedura deixa ao morrer, no máximo.
+inimigos.MAX_BROTOS = 2
+
+-- TODO 3.9 — Cria um inimigo do tipo dado na célula (c, l).
+-- A vida vem do dicionário VIDA. O "or 1" é o valor padrão para quem não está na tabela.
+function inimigos.novo(tipo, c, l)
+    return {
+        tipo = tipo,
+        c = c,
+        l = l,
+        vida = inimigos.VIDA[tipo] or 1,
+        espera = inimigos.INTERVALO[tipo] or 0.8,   -- tempo até o próximo passo
+        dir = nil,                                   -- direção em que está andando
+    }
+end
+
+-- TODO 3.10 — Cria a lista de inimigos a partir do que o mapa.carregar encontrou (m.inimigos).
+-- ipairs percorre uma lista em ordem: 1, 2, 3...
+-- São tabelas NOVAS: assim recomeçar a fase não reaproveita inimigos já machucados.
+function inimigos.criar(do_mapa)
+    local lista = {}
+    for _, e in ipairs(do_mapa) do
+        table.insert(lista, inimigos.novo(e.tipo, e.c, e.l))
+    end
+    return lista
+end
+
+-- TODO 3.11 — Conta quantos inimigos de cada tipo existem: { bacteria = 2, levedura = 1 }.
+-- O resultado é um dicionário. Na primeira vez que um tipo aparece, contagem[tipo] é nil,
+-- por isso o "(contagem[tipo] or 0) + 1". Para percorrer o resultado depois, use pairs.
+function inimigos.contar_por_tipo(lista)
+    local contagem = {}
+    for _, e in ipairs(lista) do
+        contagem[e.tipo] = (contagem[e.tipo] or 0) + 1
+    end
+    return contagem
+end
+
+-- TODO 3.12 — Qual inimigo está mais perto da célula (c, l)? Devolve o inimigo e a distância.
+-- A distância é em passos no tabuleiro (distância de Manhattan): |dc| + |dl|.
+-- Ideia: guardar o melhor até agora e trocar sempre que achar um mais perto.
+-- Lista vazia: devolve nil, nil.
+function inimigos.mais_proximo(lista, c, l)
+    local melhor, melhor_dist = nil, nil
+    for _, e in ipairs(lista) do
+        local dist = math.abs(e.c - c) + math.abs(e.l - l)
+        if melhor_dist == nil or dist < melhor_dist then
+            melhor, melhor_dist = e, dist
+        end
+    end
+    return melhor, melhor_dist
+end
+
+-- Existe algum inimigo da lista na célula (c, l)?
+function inimigos.em(lista, c, l)
+    for _, e in ipairs(lista) do
+        if e.c == c and e.l == l then return e end
+    end
+    return nil
+end
+
+-- TODO 3.13 — Brotamento: a levedura "mae" morreu e deixa brotos nas células vizinhas.
+-- Olha os vizinhos na ordem das bombas.DIRECOES (cima, direita, baixo, esquerda).
+-- Um broto só nasce onde dá para andar (colisao.pode_andar) e onde não tem outro inimigo.
+-- Para quando já nasceram MAX_BROTOS. Devolve quantos brotos nasceram.
+function inimigos.brotar(lista, mae, m)
+    local nasceram = 0
+    for _, d in ipairs(bombas.DIRECOES) do
+        if nasceram >= inimigos.MAX_BROTOS then break end
+        local c, l = mae.c + d.dc, mae.l + d.dl
+        if colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
+            table.insert(lista, inimigos.novo("broto", c, l))
+            nasceram = nasceram + 1
+        end
+    end
+    return nasceram
+end
+
+-- TODO 3.14 — Movimento aleatório (é assim que bactérias e leveduras "andam" no tecido).
+-- Cada inimigo desconta dt da sua espera. Quando ela acaba, ele dá um passo:
+--   - continua na direção em que estava, se der (e às vezes vira, para não ficar previsível);
+--   - se não der, sorteia uma das direções livres (math.random).
+-- "livre" é: dá para andar e não tem outro inimigo lá.
+function inimigos.atualizar(lista, dt, m)
+    for _, e in ipairs(lista) do
+        e.espera = e.espera - dt
+        if e.espera <= 0 then
+            e.espera = inimigos.INTERVALO[e.tipo] or 0.8
+
+            local livres = {}
+            for _, d in ipairs(bombas.DIRECOES) do
+                local c, l = e.c + d.dc, e.l + d.dl
+                if colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
+                    table.insert(livres, d)
+                end
+            end
+
+            local continuar = false
+            if e.dir and math.random() < 0.75 then
+                for _, d in ipairs(livres) do
+                    if d == e.dir then continuar = true end
+                end
+            end
+            if not continuar and #livres > 0 then
+                e.dir = livres[math.random(#livres)]
+            end
+            if (continuar or #livres > 0) and e.dir then
+                e.c, e.l = e.c + e.dir.dc, e.l + e.dir.dl
+            end
+        end
+    end
+end
+
+-- Remove da lista os inimigos com vida 0 e devolve os que morreram (de trás para frente, como nas bombas).
+function inimigos.remover_mortos(lista)
+    local mortos = {}
+    for i = #lista, 1, -1 do
+        if lista[i].vida <= 0 then
+            table.insert(mortos, 1, table.remove(lista, i))
+        end
+    end
+    return mortos
+end
+
+-- Desenho de cada tipo, só com formas geométricas.
+local function desenhar_bacteria(x, y, tam, cor)
+    love.graphics.setColor(cor)
+    love.graphics.rectangle("fill", x - tam * 0.3, y - tam * 0.14, tam * 0.6, tam * 0.28, tam * 0.14)
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.line(x + tam * 0.3, y, x + tam * 0.42, y - tam * 0.08)   -- flagelo
+end
+
+function inimigos.desenhar(lista, tam)
+    for _, e in ipairs(lista) do
+        local x, y = (e.c - 1) * tam + tam / 2, (e.l - 1) * tam + tam / 2
+        if e.tipo == "bacteria" then
+            desenhar_bacteria(x, y, tam, { 0.55, 0.85, 0.30 })
+        elseif e.tipo == "encapsulada" then
+            -- a cápsula some depois da primeira explosão (opsonização)
+            if e.vida >= 2 then
+                love.graphics.setColor(0.95, 0.85, 0.55, 0.55)
+                love.graphics.ellipse("fill", x, y, tam * 0.42, tam * 0.28)
+            end
+            desenhar_bacteria(x, y, tam, { 0.80, 0.70, 0.25 })
+        elseif e.tipo == "levedura" then
+            love.graphics.setColor(0.96, 0.93, 0.80)
+            love.graphics.ellipse("fill", x - tam * 0.05, y + tam * 0.03, tam * 0.26, tam * 0.2)
+            love.graphics.circle("fill", x + tam * 0.22, y - tam * 0.12, tam * 0.1)   -- broto preso à mãe
+            love.graphics.setColor(0.6, 0.55, 0.4)
+            love.graphics.ellipse("line", x - tam * 0.05, y + tam * 0.03, tam * 0.26, tam * 0.2)
+        elseif e.tipo == "broto" then
+            love.graphics.setColor(0.96, 0.93, 0.80)
+            love.graphics.circle("fill", x, y, tam * 0.15)
+            love.graphics.setColor(0.6, 0.55, 0.4)
+            love.graphics.circle("line", x, y, tam * 0.15)
+        else
+            love.graphics.setColor(0.9, 0.4, 0.5)
+            love.graphics.circle("fill", x, y, tam * 0.25)
+        end
+    end
+end
+
+return inimigos
