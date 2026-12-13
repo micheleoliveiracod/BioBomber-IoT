@@ -179,6 +179,18 @@ function inimigos.desenhar(lista, tam)
             love.graphics.circle("fill", x, y, tam * 0.15)
             love.graphics.setColor(0.6, 0.55, 0.4)
             love.graphics.circle("line", x, y, tam * 0.15)
+        elseif e.tipo == "influenza" then
+            -- vírion esférico com espículas (hemaglutinina e neuraminidase)
+            love.graphics.setColor(0.95, 0.45, 0.55)
+            for k = 0, 9 do
+                local ang = k * math.pi / 5
+                local px, py = x + math.cos(ang) * tam * 0.3, y + math.sin(ang) * tam * 0.3
+                love.graphics.line(x + math.cos(ang) * tam * 0.2, y + math.sin(ang) * tam * 0.2, px, py)
+                love.graphics.circle("fill", px, py, tam * 0.04)
+            end
+            love.graphics.circle("fill", x, y, tam * 0.2)
+            love.graphics.setColor(0.6, 0.15, 0.3)
+            love.graphics.circle("line", x, y, tam * 0.2)
         else
             love.graphics.setColor(0.9, 0.4, 0.5)
             love.graphics.circle("fill", x, y, tam * 0.25)

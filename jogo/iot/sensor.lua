@@ -55,7 +55,9 @@ function Sensor:desenhar(tam)
     love.graphics.setColor(0.4 + 0.6 * intensidade, 0.8 - 0.5 * intensidade, 1 - 0.7 * intensidade, 0.9)
     love.graphics.circle("fill", x, y, tam * 0.16)
     love.graphics.setColor(1, 1, 1, 0.25 + 0.35 * intensidade)
-    love.graphics.circle("line", x, y, tam * (0.5 + self.raio))
+    -- o alcance é um losango, porque a distância é contada em passos (|dc| + |dl|)
+    local r = tam * (0.5 + self.raio)
+    love.graphics.polygon("line", x, y - r, x + r, y, x, y + r, x - r, y)
     love.graphics.print(self.id:sub(-2), x - tam * 0.42, y - tam * 0.48)
 end
 

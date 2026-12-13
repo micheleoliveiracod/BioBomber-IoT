@@ -7,6 +7,7 @@ local J = {}
 -- Quanto tempo (s) a explosão de anticorpos fica na tela e quanto tempo a mensagem de fim aparece.
 local DURACAO_EXPLOSAO = 0.45
 local ESPERA_FIM = 2.5
+local AMOSTRAGEM = 0.5      -- FASE 4: os sensores publicam uma leitura a cada 0,5 s (taxa de 2 Hz)
 
 -- Tudo o que muda durante a partida fica guardado aqui.
 local estado = {
@@ -22,6 +23,10 @@ local estado = {
     explosoes = {},     -- FASE 3: células com anticorpos na tela { c, l, tempo }
     situacao = "jogando",   -- FASE 3: "jogando", "vitoria", "derrota" ou "fim"
     espera = 0,         -- FASE 3: segundos até sair da tela de vitória/derrota
+    broker = nil,       -- FASE 4: o broker MQTT simulado
+    sensores = {},      -- FASE 4: nanossensores do nível
+    monitor = nil,      -- FASE 4: o monitor do paciente (jogo/iot/painel.lua)
+    relogio_amostra = 0,    -- FASE 4: tempo acumulado desde a última amostra
     resultado_testes = nil,
     erro = nil,         -- mensagem de quando algum módulo não carrega
 }
@@ -43,6 +48,11 @@ local function carregar_modulos()
     J.mapa = require("jogo.mapa")
     J.bombas = require("jogo.bombas")
     J.inimigos = require("jogo.inimigos")
+
+    -- >>> FASE 4 (docs/licoes/fase04.md, passo 6): carregue as classes da IoT
+    J.Sensor = require("jogo.iot.sensor")
+    J.Broker = require("jogo.iot.broker")
+    J.painel = require("jogo.iot.painel")
 end
 
 local function existe_nivel(n)
@@ -69,6 +79,21 @@ local function carregar_nivel(n)
     estado.eliminados = 0
     estado.situacao = "jogando"
     estado.espera = 0
+
+    -- >>> FASE 4 (passo 6): broker, sensores e o monitor assinando o tópico de cada sensor
+    estado.broker = J.Broker.novo()
+    estado.monitor = J.painel.novo()
+    estado.sensores = {}
+    estado.relogio_amostra = 0
+    if estado.dados.iot then
+        for i, s in ipairs(estado.mapa.sensores) do
+            local sensor = J.Sensor.novo(estado.dados.regiao, i, s.c, s.l)
+            table.insert(estado.sensores, sensor)
+            estado.broker:assinar(sensor:topico(), function(topico, mensagem)
+                J.painel.receber(estado.monitor, topico, mensagem)
+            end)
+        end
+    end
 end
 
 -- Carrega os módulos. Se der erro, a mensagem aparece na tela e o jogo não fecha.
@@ -120,7 +145,7 @@ local function explodir(b)
         -- inimigos atingidos perdem vida (a regra de cada tipo está no dano.lua da fase 2)
         for _, e in ipairs(estado.inimigos) do
             if e.c == p.c and e.l == p.l then
-                e.vida = J.dano.explosao_em_inimigo(e.tipo, e.vida)
+                e:levar_explosao()   -- fase 4: método da classe Inimigo
             end
         end
 
@@ -167,6 +192,10 @@ function love.load(args)
             love.event.quit(falhas == 0 and 0 or 1)
             return
         end
+        -- "love . --fase 4" abre o jogo direto na fase 4 (bom para demonstrar e testar)
+        if a == "--fase" and tonumber(args[i + 1]) then
+            estado.nivel = math.max(1, math.min(10, tonumber(args[i + 1])))
+        end
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
     iniciar()
@@ -189,7 +218,17 @@ function love.update(dt)
     local a = estado.agente
     a.invencivel = math.max(0, a.invencivel - dt)
 
-    J.inimigos.atualizar(estado.inimigos, dt, estado.mapa)
+    -- (fase 4: o defensor vira o alvo de quem persegue, como a influenza)
+    J.inimigos.atualizar(estado.inimigos, dt, estado.mapa, a)
+
+    -- >>> FASE 4 (passo 7): amostragem. A cada AMOSTRAGEM segundos cada sensor mede e publica.
+    estado.relogio_amostra = estado.relogio_amostra + dt
+    while estado.relogio_amostra >= AMOSTRAGEM do
+        estado.relogio_amostra = estado.relogio_amostra - AMOSTRAGEM
+        for _, sensor in ipairs(estado.sensores) do
+            estado.broker:publicar(sensor:topico(), string.format("%d", sensor:medir(estado.inimigos)))
+        end
+    end
 
     -- >>> FASE 3 (passo 8): cápsulas que explodiram e anticorpos que somem
     for _, b in ipairs(J.bombas.atualizar(estado.bombas, dt)) do
@@ -265,6 +304,7 @@ function love.draw()
 
     -- >>> FASE 3 (passo 9): mapa, cápsulas, anticorpos e inimigos
     J.mapa.desenhar(estado.mapa, tam)
+    for _, sensor in ipairs(estado.sensores) do sensor:desenhar(tam) end   -- FASE 4
     J.bombas.desenhar(estado.bombas, tam)
     for _, x in ipairs(estado.explosoes) do
         local cor = J.config.COR_EXPLOSAO
@@ -304,4 +344,9 @@ function love.draw()
     love.graphics.setColor(1, 0.75, 0.4)
     love.graphics.printf("Agressores: " .. (#partes > 0 and table.concat(partes, ", ") or "nenhum"),
         J.ui.PAINEL_X + 16, J.ui.TOPO + 290, 330)
+
+    -- >>> FASE 4 (passo 8): monitor do paciente com a telemetria dos sensores
+    if estado.dados.iot then
+        J.painel.desenhar(estado.monitor, J.ui.PAINEL_X + 12, J.ui.TOPO + 312, 336, estado.broker.publicadas)
+    end
 end
