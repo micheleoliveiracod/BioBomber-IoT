@@ -20,6 +20,12 @@ return {
     imunologia = "O vírus usa a maquinaria da célula para se multiplicar. A célula infectada libera interferon, que deixa as vizinhas em estado antiviral.",
     tempo = 180,
     iot = true,
+    -- Paleta da fase (mapa.desenhar): alvéolos pulmonares
+    cores = {
+        chao = { 0.10, 0.15, 0.25 },      -- ar dentro do alvéolo
+        parede = { 0.92, 0.66, 0.70 },    -- parede alveolar
+        biofilme = { 0.78, 0.80, 0.52 },  -- muco
+    },
     mapa = {
         "###############",
         "#P..%..%...%..#",

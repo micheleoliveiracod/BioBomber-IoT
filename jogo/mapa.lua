@@ -105,42 +105,83 @@ function mapa.definir(m, c, l, tipo)
     end
 end
 
--- Cor de cada tipo de célula. Outro dicionário, agora de tipo -> cor.
-local CORES = {
-    parede = config.COR_PAREDE,
-    biofilme = config.COR_BIOFILME,
-    piso = config.COR_CHAO,
-    porta = config.COR_PORTA,
-    sensor = config.COR_SENSOR,
-    bomba = config.COR_CHAO,   -- a bomba é desenhada por cima, pelo jogo/bombas.lua
-}
+-- Clareia (f > 1) ou escurece (f < 1) uma cor, para dar volume sem precisar de outra cor.
+local function tom(cor, f, alfa)
+    return { math.min(1, cor[1] * f), math.min(1, cor[2] * f), math.min(1, cor[3] * f), alfa or 1 }
+end
+
+-- Um "acaso" que é sempre o mesmo para a mesma célula: assim a textura não fica piscando.
+local function variacao(c, l)
+    return ((c * 7 + l * 13) % 5) / 5
+end
 
 -- TODO 3.4 — Desenha o mapa: um quadrado por célula, com a cor do tipo.
 -- Os mesmos dois for do carregar. O pixel de cada célula sai do conversoes.celula_para_pixel
 -- (como a coluna 1 começa no pixel 0, (c - 1) * tam já dá o canto de cima à esquerda).
-function mapa.desenhar(m, tam)
+--
+-- "cores" (opcional) é a paleta do nível (niveis/nivelNN.lua, campo cores), para cada parte
+-- do corpo ter a sua cara. O que faltar na paleta vem do config.lua.
+-- Cada tipo tem também uma FORMA diferente (tecido com células, biofilme arredondado), para que
+-- dê para distinguir mesmo sem perceber bem as cores (daltonismo).
+function mapa.desenhar(m, tam, cores)
+    cores = cores or {}
+    local cor_chao = cores.chao or config.COR_CHAO
+    local cor_parede = cores.parede or config.COR_PAREDE
+    local cor_biofilme = cores.biofilme or config.COR_BIOFILME
+
     for l = 1, m.linhas do
         for c = 1, m.colunas do
             local tipo = m.celulas[l][c]
             local x, y = (c - 1) * tam, (l - 1) * tam
-            love.graphics.setColor(CORES[tipo] or config.COR_CHAO)
+            local v = variacao(c, l)
+
+            -- o chão aparece embaixo de tudo, com uma leve variação de tom (textura)
+            love.graphics.setColor(tom(cor_chao, 0.92 + 0.16 * v))
             love.graphics.rectangle("fill", x, y, tam, tam)
 
-            if tipo == "biofilme" then
-                -- pontinhos para parecer muco/biofilme, e não uma parede lisa
-                love.graphics.setColor(1, 1, 1, 0.18)
-                love.graphics.circle("fill", x + tam * 0.3, y + tam * 0.35, tam * 0.09)
-                love.graphics.circle("fill", x + tam * 0.68, y + tam * 0.6, tam * 0.11)
+            if tipo == "parede" then
+                -- tecido: bloco com borda clara em cima (volume) e duas células com núcleo
+                love.graphics.setColor(cor_parede)
+                love.graphics.rectangle("fill", x, y, tam, tam)
+                love.graphics.setColor(tom(cor_parede, 1.12))
+                love.graphics.rectangle("fill", x, y, tam, tam * 0.12)
+                love.graphics.setColor(tom(cor_parede, 0.82))
+                love.graphics.rectangle("fill", x, y + tam * 0.9, tam, tam * 0.1)
+                love.graphics.setColor(tom(cor_parede, 0.9))
+                love.graphics.ellipse("line", x + tam * 0.3, y + tam * 0.42, tam * 0.2, tam * 0.15)
+                love.graphics.ellipse("line", x + tam * 0.7, y + tam * (0.55 + 0.1 * v), tam * 0.18, tam * 0.14)
+                love.graphics.setColor(tom(cor_parede, 0.75))
+                love.graphics.circle("fill", x + tam * 0.3, y + tam * 0.42, tam * 0.05)
+                love.graphics.circle("fill", x + tam * 0.7, y + tam * (0.55 + 0.1 * v), tam * 0.045)
+            elseif tipo == "biofilme" then
+                -- biofilme / muco: massa arredondada com bolhas (não é parede lisa)
+                love.graphics.setColor(tom(cor_biofilme, 0.7))
+                love.graphics.rectangle("fill", x + 2, y + 3, tam - 4, tam - 4, tam * 0.3)
+                love.graphics.setColor(cor_biofilme)
+                love.graphics.rectangle("fill", x + 2, y + 1, tam - 4, tam - 5, tam * 0.3)
+                love.graphics.setColor(1, 1, 1, 0.35)
+                love.graphics.circle("fill", x + tam * (0.28 + 0.1 * v), y + tam * 0.32, tam * 0.08)
+                love.graphics.circle("fill", x + tam * 0.66, y + tam * (0.58 - 0.08 * v), tam * 0.11)
+                love.graphics.circle("line", x + tam * 0.4, y + tam * 0.7, tam * 0.06)
             elseif tipo == "porta" then
-                love.graphics.setColor(1, 1, 1, 0.8)
-                love.graphics.rectangle("line", x + 6, y + 6, tam - 12, tam - 12)
+                -- saída: anel brilhante com uma seta
+                local brilho = 0.6 + 0.4 * math.abs(math.sin((love.timer and love.timer.getTime() or 0) * 3))
+                love.graphics.setColor(config.COR_PORTA[1], config.COR_PORTA[2], config.COR_PORTA[3], brilho)
+                love.graphics.circle("fill", x + tam / 2, y + tam / 2, tam * 0.38)
+                love.graphics.setColor(1, 1, 1, 0.9)
+                love.graphics.circle("line", x + tam / 2, y + tam / 2, tam * 0.38)
+                love.graphics.polygon("fill", x + tam * 0.5, y + tam * 0.25, x + tam * 0.72, y + tam * 0.5,
+                    x + tam * 0.58, y + tam * 0.5, x + tam * 0.58, y + tam * 0.74, x + tam * 0.42, y + tam * 0.74,
+                    x + tam * 0.42, y + tam * 0.5, x + tam * 0.28, y + tam * 0.5)
             elseif tipo == "sensor" then
+                love.graphics.setColor(config.COR_SENSOR)
+                love.graphics.rectangle("fill", x + 4, y + 4, tam - 8, tam - 8, 6)
                 love.graphics.setColor(1, 1, 1, 0.8)
                 love.graphics.circle("line", x + tam / 2, y + tam / 2, tam * 0.25)
             end
 
             if config.MOSTRAR_GRADE then
-                love.graphics.setColor(0, 0, 0, 0.15)
+                love.graphics.setColor(0, 0, 0, 0.06)   -- grade bem suave: ajuda a contar casas sem poluir
                 love.graphics.rectangle("line", x, y, tam, tam)
             end
         end

@@ -171,7 +171,8 @@ end
 local function desenhar_bacteria(x, y, tam, cor)
     love.graphics.setColor(cor)
     love.graphics.rectangle("fill", x - tam * 0.3, y - tam * 0.14, tam * 0.6, tam * 0.28, tam * 0.14)
-    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.setColor(0, 0, 0, 0.6)   -- contorno escuro: destaca do chão sem depender da cor
+    love.graphics.rectangle("line", x - tam * 0.3, y - tam * 0.14, tam * 0.6, tam * 0.28, tam * 0.14)
     love.graphics.line(x + tam * 0.3, y, x + tam * 0.42, y - tam * 0.08)   -- flagelo
 end
 

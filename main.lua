@@ -216,17 +216,32 @@ function love.load(args)
         if a == "--fase" and tonumber(args[i + 1]) then
             estado.nivel = math.max(1, math.min(10, tonumber(args[i + 1])))
         end
+        -- "love . --fase 3 --captura" salva um print da fase (na pasta de dados do LÖVE) e fecha
+        if a == "--captura" then estado.captura = 1.2 end
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
     local fase_escolhida = estado.nivel ~= 1
     iniciar()
     -- o jogo abre na tela de título (com --fase N vai direto para a apresentação da fase)
     if not estado.erro and not fase_escolhida then estado.situacao = "titulo" end
+    if estado.captura then estado.situacao = "jogando" end
 end
 
 function love.update(dt)
     if not love.window or estado.erro then return end
 
+    if estado.captura then
+        estado.captura = estado.captura - dt
+        if estado.captura <= 0 then
+            estado.captura = nil
+            love.graphics.captureScreenshot(string.format("captura_fase%02d.png", estado.nivel))
+            estado.sair = 0.3   -- espera o print ser salvo antes de fechar
+        end
+    end
+    if estado.sair then
+        estado.sair = estado.sair - dt
+        if estado.sair <= 0 then love.event.quit() end
+    end
     estado.espera = math.max(0, estado.espera - dt)
     if estado.situacao ~= "jogando" then return end
 
@@ -349,8 +364,11 @@ function love.draw()
     love.graphics.translate(0, J.ui.TOPO)   -- o mapa começa abaixo da faixa do topo
 
     -- >>> FASE 3 (passo 9): mapa, cápsulas, anticorpos e inimigos
-    J.mapa.desenhar(estado.mapa, tam)
-    for _, sensor in ipairs(estado.sensores) do sensor:desenhar(tam) end   -- FASE 4
+    J.mapa.desenhar(estado.mapa, tam, estado.dados.cores)   -- cada fase com a sua paleta
+    for _, sensor in ipairs(estado.sensores) do   -- FASE 4
+        local a = estado.agente
+        sensor:desenhar(tam, math.abs(a.c - sensor.c) + math.abs(a.l - sensor.l) <= sensor.raio + 1)
+    end
     J.bombas.desenhar(estado.bombas, tam)
     for _, x in ipairs(estado.explosoes) do
         local cor = J.config.COR_EXPLOSAO
