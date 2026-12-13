@@ -36,6 +36,18 @@ function Sensor:topico()
     return string.format("biobomber/%s/%s/carga", self.regiao, self.id)
 end
 
+-- TODO 4.7 — Mede a carga: conta os agentes a até self.raio passos do sensor (|dc| + |dl|).
+function Sensor:medir(lista_inimigos)
+    local carga = 0
+    for _, e in ipairs(lista_inimigos) do
+        if math.abs(e.c - self.c) + math.abs(e.l - self.l) <= self.raio then
+            carga = carga + 1
+        end
+    end
+    self.ultima = carga
+    return carga
+end
+
 -- Desenha o alcance do sensor: fica mais vermelho quanto maior a carga.
 function Sensor:desenhar(tam)
     local x, y = (self.c - 1) * tam + tam / 2, (self.l - 1) * tam + tam / 2
