@@ -35,6 +35,41 @@ function bombas.atualizar(lista, dt)
     return explodiram
 end
 
+-- TODO 3.7 — As quatro direções da cruz, numa lista de tabelas { dc, dl }.
+bombas.DIRECOES = {
+    { dc = 0, dl = -1 },   -- cima
+    { dc = 1, dl = 0 },    -- direita
+    { dc = 0, dl = 1 },    -- baixo
+    { dc = -1, dl = 0 },   -- esquerda
+}
+
+-- TODO 3.8 — Quais células os anticorpos atingem? A explosão é em cruz:
+-- começa no centro (a própria cápsula) e anda até "alcance" células em cada direção.
+-- Em cada direção um laço "while" anda passo a passo e para quando:
+--   - acabou o alcance;
+--   - encontrou "parede" ou saiu do mapa (nil): essa célula NÃO entra;
+--   - encontrou "biofilme" ou "sensor": essa célula ENTRA, mas a explosão para nela.
+-- Devolve uma lista { {c, l}, ... } com todas as células atingidas.
+function bombas.celulas_explosao(m, b)
+    local celulas = { { c = b.c, l = b.l } }
+    for _, d in ipairs(bombas.DIRECOES) do
+        local passo = 1
+        while passo <= b.alcance do
+            local c, l = b.c + d.dc * passo, b.l + d.dl * passo
+            local tipo = mapa.tipo(m, c, l)
+            if tipo == nil or tipo == "parede" then
+                break
+            end
+            table.insert(celulas, { c = c, l = l })
+            if tipo == "biofilme" or tipo == "sensor" then
+                break
+            end
+            passo = passo + 1
+        end
+    end
+    return celulas
+end
+
 -- Desenha as cápsulas: um círculo dourado que pisca mais rápido quando o pavio está acabando.
 function bombas.desenhar(lista, tam)
     for _, b in ipairs(lista) do
