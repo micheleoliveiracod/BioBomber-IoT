@@ -25,7 +25,8 @@ local function tempo_formatado(segundos)
 end
 
 function ui.fundo()
-    love.graphics.clear(0.08, 0.09, 0.11)
+    love.graphics.setColor(0.08, 0.09, 0.11)
+    love.graphics.rectangle("fill", 0, 0, ui.LARGURA, ui.ALTURA)   -- só a área do jogo (fora dela fica preto)
 end
 
 -- Mostra o erro de quando um módulo não carrega (por exemplo, quando falta um "end").

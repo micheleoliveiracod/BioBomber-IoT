@@ -61,6 +61,8 @@ local function carregar_modulos()
     J.telas = require("jogo.telas")
     J.sons = require("jogo.sons")
     J.sons.iniciar()
+    J.escala = require("jogo.escala")
+    if love.window and love.window.isOpen() then J.escala.atualizar(love.graphics.getDimensions()) end
 end
 
 local function existe_nivel(n)
@@ -222,6 +224,7 @@ function love.load(args)
     love.graphics.setDefaultFilter("nearest", "nearest")
     local fase_escolhida = estado.nivel ~= 1
     iniciar()
+    if J.escala then J.escala.janela_inicial() end   -- janela grande, redimensionável
     -- o jogo abre na tela de título (com --fase N vai direto para a apresentação da fase)
     if not estado.erro and not fase_escolhida then estado.situacao = "titulo" end
     if estado.captura then estado.situacao = "jogando" end
@@ -298,8 +301,13 @@ function love.update(dt)
     end
 end
 
+function love.resize(w, h)
+    if J.escala then J.escala.atualizar(w, h) end
+end
+
 function love.keypressed(tecla)
     if tecla == "f5" then recarregar() return end
+    if tecla == "f11" and J.escala then J.escala.alternar_tela_cheia() return end
     if tecla == "escape" then love.event.quit() return end
     if tecla == "pageup" and estado.nivel < 10 then estado.nivel = estado.nivel + 1 iniciar() return end
     if tecla == "pagedown" and estado.nivel > 1 then estado.nivel = estado.nivel - 1 iniciar() return end
@@ -353,9 +361,15 @@ local function aviso(texto, cor)
 end
 
 function love.draw()
+    love.graphics.clear(0, 0, 0)
+    if J.escala then
+        J.escala.comecar()                            -- tudo abaixo é desenhado na área virtual 960 x 580
+        love.graphics.setFont(J.escala.fonte(14))
+    end
     J.ui.fundo()
     if estado.erro then
         J.ui.erro(estado.erro)
+        if J.escala then J.escala.terminar() end
         return
     end
 
@@ -423,6 +437,7 @@ function love.draw()
     love.graphics.setFont(fonte_anterior)
     if not J.sons.ligado then
         love.graphics.setColor(1, 1, 1, 0.6)
-        love.graphics.print("som desligado (M)", J.ui.LARGURA - 120, 8)
+        love.graphics.print("som desligado (M)", J.ui.LARGURA - 130, 8)
     end
+    J.escala.terminar()
 end
