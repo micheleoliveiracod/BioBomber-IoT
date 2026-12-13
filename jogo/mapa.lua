@@ -84,12 +84,67 @@ function mapa.carregar(desenho)
     return m
 end
 
--- mapa.tipo provisório: as bordas e os pilares (coluna e linha ímpares) são parede, o resto é piso.
--- Ele ignora o "m" porque ainda não tem mapa carregado. Na fase 3 eu apago esta função e escrevo a versão de verdade (TODO 3.2).
+-- Confere se (c, l) fica dentro da grade do mapa m.
+local function dentro(m, c, l)
+    return c >= 1 and c <= m.colunas and l >= 1 and l <= m.linhas
+end
+
+-- TODO 3.2 — O que tem na célula (c, l)? (substitui o mapa.tipo provisório da fase 2)
+-- Fora do mapa não existe célula, então devolve nil (e o colisao.pode_andar(nil) bloqueia).
+-- Dentro, basta ler a matriz: primeiro a linha, depois a coluna.
 function mapa.tipo(m, c, l)
-    if c <= 1 or l <= 1 or c >= 15 or l >= 13 then return "parede" end
-    if c % 2 == 1 and l % 2 == 1 then return "parede" end
-    return "piso"
+    if not dentro(m, c, l) then return nil end
+    return m.celulas[l][c]
+end
+
+-- TODO 3.3 — Troca o que tem na célula (c, l). Exemplo: o biofilme destruído vira "piso".
+-- Fora do mapa não faz nada, para não criar linhas novas sem querer na matriz.
+function mapa.definir(m, c, l, tipo)
+    if dentro(m, c, l) then
+        m.celulas[l][c] = tipo
+    end
+end
+
+-- Cor de cada tipo de célula. Outro dicionário, agora de tipo -> cor.
+local CORES = {
+    parede = config.COR_PAREDE,
+    biofilme = config.COR_BIOFILME,
+    piso = config.COR_CHAO,
+    porta = config.COR_PORTA,
+    sensor = config.COR_SENSOR,
+    bomba = config.COR_CHAO,   -- a bomba é desenhada por cima, pelo jogo/bombas.lua
+}
+
+-- TODO 3.4 — Desenha o mapa: um quadrado por célula, com a cor do tipo.
+-- Os mesmos dois for do carregar. O pixel de cada célula sai do conversoes.celula_para_pixel
+-- (como a coluna 1 começa no pixel 0, (c - 1) * tam já dá o canto de cima à esquerda).
+function mapa.desenhar(m, tam)
+    for l = 1, m.linhas do
+        for c = 1, m.colunas do
+            local tipo = m.celulas[l][c]
+            local x, y = (c - 1) * tam, (l - 1) * tam
+            love.graphics.setColor(CORES[tipo] or config.COR_CHAO)
+            love.graphics.rectangle("fill", x, y, tam, tam)
+
+            if tipo == "biofilme" then
+                -- pontinhos para parecer muco/biofilme, e não uma parede lisa
+                love.graphics.setColor(1, 1, 1, 0.18)
+                love.graphics.circle("fill", x + tam * 0.3, y + tam * 0.35, tam * 0.09)
+                love.graphics.circle("fill", x + tam * 0.68, y + tam * 0.6, tam * 0.11)
+            elseif tipo == "porta" then
+                love.graphics.setColor(1, 1, 1, 0.8)
+                love.graphics.rectangle("line", x + 6, y + 6, tam - 12, tam - 12)
+            elseif tipo == "sensor" then
+                love.graphics.setColor(1, 1, 1, 0.8)
+                love.graphics.circle("line", x + tam / 2, y + tam / 2, tam * 0.25)
+            end
+
+            if config.MOSTRAR_GRADE then
+                love.graphics.setColor(0, 0, 0, 0.15)
+                love.graphics.rectangle("line", x, y, tam, tam)
+            end
+        end
+    end
 end
 
 return mapa
