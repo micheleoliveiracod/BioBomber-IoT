@@ -183,6 +183,18 @@ local function explodir(b)
     aplicar_chamas()
 end
 
+-- Movimento suave: a posição na tela (vc, vl) desliza até a célula de verdade (c, l).
+-- A lógica do jogo continua toda em células; isto só muda o desenho.
+local function suavizar(obj, dt)
+    if not obj.vc or math.abs(obj.vc - obj.c) + math.abs(obj.vl - obj.l) > 2 then
+        obj.vc, obj.vl = obj.c, obj.l     -- primeira vez, ou um salto grande: vai direto
+        return
+    end
+    local k = math.min(1, dt * 18)
+    obj.vc = obj.vc + (obj.c - obj.vc) * k
+    obj.vl = obj.vl + (obj.l - obj.vl) * k
+end
+
 -- Tem anticorpo na célula (c, l) agora?
 local function explosao_em(c, l)
     for _, x in ipairs(estado.explosoes) do
@@ -246,6 +258,8 @@ function love.update(dt)
         if estado.sair <= 0 then love.event.quit() end
     end
     estado.espera = math.max(0, estado.espera - dt)
+    if estado.agente then suavizar(estado.agente, dt) end
+    for _, e in ipairs(estado.inimigos) do suavizar(e, dt) end
     if estado.situacao ~= "jogando" then return end
 
     -- >>> FASE 1 (passo 6): desconte o tempo da fase
@@ -386,9 +400,7 @@ function love.draw()
     end
     J.bombas.desenhar(estado.bombas, tam)
     for _, x in ipairs(estado.explosoes) do
-        local cor = J.config.COR_EXPLOSAO
-        love.graphics.setColor(cor[1], cor[2], cor[3], 0.35 + 0.6 * (x.tempo / DURACAO_EXPLOSAO))
-        love.graphics.rectangle("fill", (x.c - 1) * tam + 3, (x.l - 1) * tam + 3, tam - 6, tam - 6, 6)
+        J.bombas.desenhar_explosao(x.c, x.l, tam, 1 - x.tempo / DURACAO_EXPLOSAO)
     end
     J.inimigos.desenhar(estado.inimigos, tam)
 
@@ -396,7 +408,10 @@ function love.draw()
     -- (fase 3: pisca enquanto está invencível)
     -- (cada defensor tem o seu desenho: jogo/defensores.lua)
     if estado.agente.invencivel <= 0 or math.floor(estado.agente.invencivel * 10) % 2 == 0 then
-        J.defensores.desenhar(estado.agente, tam, estado.dados.defensor, love.timer.getTime())
+        -- desenha na posição suave: uma "cópia" do agente com c/l visuais (o resto vem do agente)
+        local a = estado.agente
+        local na_tela = setmetatable({ c = a.vc or a.c, l = a.vl or a.l }, { __index = a })
+        J.defensores.desenhar(na_tela, tam, estado.dados.defensor, love.timer.getTime())
     end
 
     if estado.situacao == "jogando" and estado.mapa.porta.revelada and #estado.inimigos > 0
