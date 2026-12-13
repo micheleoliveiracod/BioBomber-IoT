@@ -1,0 +1,50 @@
+-- Implementacao Fase 4 · IoT: nanossensor e tópicos MQTT  (docs/licoes/fase04.md, passos 3 e 4)
+--
+-- Informacoes:
+-- jogo/iot/sensor.lua — a classe Sensor, um nanossensor implantado no tecido.
+-- Em IoMT (Internet of Medical Things) os sensores não conversam direto com o monitor do paciente.
+-- Eles PUBLICAM cada leitura num TÓPICO, e quem quiser receber ASSINA aquele tópico.
+-- No MQTT o tópico é um texto com níveis separados por "/", do mais geral ao mais específico:
+--
+--     biobomber / pulmao / sensor03 / carga
+--     projeto     região   sensor     grandeza medida
+--
+-- O sensor mede a CARGA PATOGÊNICA: quantos agentes agressores estão perto dele.
+
+local Sensor = {}
+Sensor.__index = Sensor
+
+Sensor.RAIO_PADRAO = 3   -- alcance da medição, em células
+
+-- TODO 4.5 — Construtor. O id tem sempre dois dígitos: o sensor 3 vira "sensor03".
+-- string.format("sensor%02d", 3) -> "sensor03"   (o mesmo %02d do formatar_tempo da fase 1)
+function Sensor.novo(regiao, numero, c, l)
+    local s = {
+        regiao = regiao,
+        numero = numero,
+        id = string.format("sensor%02d", numero),
+        c = c,
+        l = l,
+        raio = Sensor.RAIO_PADRAO,
+        ultima = 0,      -- última carga medida (para desenhar o sensor)
+    }
+    return setmetatable(s, Sensor)
+end
+
+-- TODO 4.6 — Monta o tópico em que este sensor publica.
+function Sensor:topico()
+    return string.format("biobomber/%s/%s/carga", self.regiao, self.id)
+end
+
+-- Desenha o alcance do sensor: fica mais vermelho quanto maior a carga.
+function Sensor:desenhar(tam)
+    local x, y = (self.c - 1) * tam + tam / 2, (self.l - 1) * tam + tam / 2
+    local intensidade = math.min(1, self.ultima / 3)
+    love.graphics.setColor(0.4 + 0.6 * intensidade, 0.8 - 0.5 * intensidade, 1 - 0.7 * intensidade, 0.9)
+    love.graphics.circle("fill", x, y, tam * 0.16)
+    love.graphics.setColor(1, 1, 1, 0.25 + 0.35 * intensidade)
+    love.graphics.circle("line", x, y, tam * (0.5 + self.raio))
+    love.graphics.print(self.id:sub(-2), x - tam * 0.42, y - tam * 0.48)
+end
+
+return Sensor
