@@ -16,3 +16,6 @@ Thumbs.db
 
 # Lições das fases (material de estudo local)
 docs/licoes/
+
+# Jogo empacotado (empacotar.bat)
+dist/
