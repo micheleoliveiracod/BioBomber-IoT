@@ -72,7 +72,13 @@ docs/                     documentação do projeto
 .\jogar.bat        # inicia o jogo
 .\testar.bat 3     # executa os testes da fase 3
 .\testar.bat       # executa os testes de todas as fases
+.\empacotar.bat    # gera dist\BioBomber\BioBomber.exe, que abre sem instalar o LÖVE
 ```
+
+Para abrir direto numa fase: `"C:\Program Files\LOVE\love.exe" . --fase 4`.
+
+**Controles:** setas/WASD andam · Espaço solta a cápsula · Enter avança as telas · P pausa ·
+M liga/desliga o som · F5 recarrega o código · PgUp/PgDn trocam de fase.
 
 ## Requisitos
 - **LÖVE 11.5**, para todas as fases.
