@@ -137,6 +137,22 @@ function inimigos.atualizar(lista, dt, m, alvo)
     end
 end
 
+-- Chamas: as células de explosão que ainda estão na tela. Cada uma tem um "golpe", uma tabela
+-- dividida por todas as células da MESMA explosão, que lembra quem já foi atingido por ela.
+-- Quem estiver numa chama e ainda não levou aquele golpe perde vida (Inimigo:levar_explosao).
+-- Assim o inimigo que ENTRA na chama depois da explosão também é atingido, como o defensor,
+-- e a encapsulada não perde duas vidas só por atravessar duas células da mesma explosão.
+function inimigos.atingir_por_chamas(lista, chamas)
+    for _, e in ipairs(lista) do
+        for _, chama in ipairs(chamas) do
+            if e.c == chama.c and e.l == chama.l and not chama.golpe[e] then
+                chama.golpe[e] = true
+                e:levar_explosao()
+            end
+        end
+    end
+end
+
 -- Remove da lista os inimigos com vida 0 e devolve os que morreram (de trás para frente, como nas bombas).
 function inimigos.remover_mortos(lista)
     local mortos = {}

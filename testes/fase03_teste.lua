@@ -145,4 +145,29 @@ return {
         t.igual(lista2[1].c, 3); t.igual(lista2[1].l, 2, "primeiro broto em cima")
         t.igual(lista2[2].c, 4); t.igual(lista2[2].l, 3, "segundo broto à direita")
     end },
+    -- Correções encontradas jogando a fase 3 (bugfix/chamas-e-brotos-fase03)
+    { "correção · chamas atingem quem entra nelas", function(t)
+        local inimigos = require("jogo.inimigos")
+        local golpe = {}   -- uma explosão: todas as células dela dividem o mesmo "golpe"
+        local chamas = { { c = 3, l = 2, golpe = golpe }, { c = 4, l = 2, golpe = golpe } }
+        local broto = inimigos.novo("broto", 5, 2)
+        local capsulada = inimigos.novo("encapsulada", 3, 2)
+        local lista = { broto, capsulada }
+
+        inimigos.atingir_por_chamas(lista, chamas)
+        t.igual(broto.vida, 1, "o broto ainda não chegou na chama")
+        t.igual(capsulada.vida, 1, "a encapsulada perdeu a cápsula")
+
+        broto.c = 4                                   -- o broto anda para dentro da chama
+        inimigos.atingir_por_chamas(lista, chamas)
+        t.igual(broto.vida, 0, "quem entra na chama depois também é atingido")
+
+        capsulada.c = 4                               -- atravessa outra célula da MESMA explosão
+        inimigos.atingir_por_chamas(lista, chamas)
+        t.igual(capsulada.vida, 1, "a mesma explosão não atinge duas vezes")
+
+        local nova = { { c = 4, l = 2, golpe = {} } } -- outra explosão
+        inimigos.atingir_por_chamas(lista, nova)
+        t.igual(capsulada.vida, 0, "uma explosão nova atinge de novo")
+    end },
 }
