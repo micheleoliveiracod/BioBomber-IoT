@@ -1,7 +1,7 @@
 # BioBomber-IoT
 
-> **Em breve:** a versão completa e profissional do BioBomber estará disponível para venda.
-> Este repositório é o projeto de estudo que deu origem ao jogo.
+> **Projeto educacional e aberto.** Qualquer pessoa pode estudar o código, aprender com ele e
+> contribuir com a evolução do jogo. Veja [Como contribuir](#como-contribuir).
 
 Jogo no estilo Bomberman desenvolvido como projeto de estudo de **Lua, C, C++ e Internet das
 Coisas (IoT)**, tendo como domínio de aplicação o **sistema imunológico humano**.
@@ -87,5 +87,15 @@ M liga/desliga o som · F5 recarrega o código · PgUp/PgDn trocam de fase.
 A representação gráfica utiliza apenas primitivas geométricas desenhadas em código, sem
 recursos de imagem externos.
 
+## Como contribuir
+Contribuições são bem-vindas, inclusive de quem está começando. Toda contribuição segue as convenções do projeto:
+
+- **Fork:** contribuições chegam só por fork e Pull Request, nunca por push direto.
+- **Gitflow:** a branch nasce da `develop` (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`) e o PR volta para a `develop`.
+- **Commits semânticos:** `<tipo>(<escopo>): <descrição>`, por exemplo `fix(fase03): corrige a explosão em cruz na borda`.
+- **PR padronizado:** título no mesmo formato dos commits, corpo preenchido com o template e CI verde.
+
+O passo a passo está em [CONTRIBUTING.md](CONTRIBUTING.md), e a convenção completa em [docs/gitflow.md](docs/gitflow.md).
+
 ## Licença
-© 2026 Michele Oliveira. **Todos os direitos reservados.** É proibido copiar, modificar, redistribuir ou vender este projeto sem autorização por escrito da autora. Veja [LICENSE](LICENSE).
+Distribuído sob a [Licença MIT](LICENSE). É permitido usar, estudar, modificar e redistribuir o projeto, desde que o aviso de copyright e a licença sejam mantidos.
