@@ -32,7 +32,7 @@ Inimigo.INTERVALO = {
     bacteria = 0.7,
     encapsulada = 0.9,
     levedura = 1.2,
-    broto = 0.8,
+    broto = 1.0,       -- fase 3: era 0.8, rápido demais para encurralar no fim da fase
     influenza = 0.85,
 }
 

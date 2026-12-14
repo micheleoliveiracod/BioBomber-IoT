@@ -5,7 +5,7 @@
 local J = {}
 
 -- Quanto tempo (s) a explosão de anticorpos fica na tela e quanto tempo a mensagem de fim aparece.
-local DURACAO_EXPLOSAO = 0.45
+local DURACAO_EXPLOSAO = 0.55   -- as chamas ficam um pouco mais e servem de armadilha
 local ESPERA_FIM = 0.8     -- tempo mínimo na tela de vitória/derrota antes de aceitar o Enter
 local AMOSTRAGEM = 0.5      -- FASE 4: os sensores publicam uma leitura a cada 0,5 s (taxa de 2 Hz)
 

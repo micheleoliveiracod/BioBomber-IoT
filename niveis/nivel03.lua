@@ -18,7 +18,7 @@ return {
     ameaca = "Levedura (Candida)",
     descricao = "A Candida vive na boca sem causar problema, mas aqui ela cresceu demais. Cada levedura eliminada deixa até dois brotos, que também precisam ser fagocitados.",
     imunologia = "Fagocitose: o macrófago engole fungos e restos de células. A Candida faz parte da microbiota oral e se reproduz por brotamento.",
-    tempo = 200,
+    tempo = 240,          -- eram 200 s: pouco para eliminar até 12 agressores (leveduras + brotos)
     iot = false,
     mapa = {
         "###############",
