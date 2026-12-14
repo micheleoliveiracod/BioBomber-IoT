@@ -170,4 +170,17 @@ return {
         inimigos.atingir_por_chamas(lista, nova)
         t.igual(capsulada.vida, 0, "uma explosão nova atinge de novo")
     end },
+    { "correção · broto não nasce colado no defensor", function(t)
+        local mapa = require("jogo.mapa")
+        local inimigos = require("jogo.inimigos")
+        local m = mapa.carregar({ "#######", "#.....#", "#.....#", "#.....#", "#######" })
+        -- levedura em (4, 3); o defensor está em (4, 2), logo acima dela
+        local lista = {}
+        local n = inimigos.brotar(lista, inimigos.novo("levedura", 4, 3), m, { c = 4, l = 2 })
+        t.igual(n, 2, "ainda nascem 2 brotos")
+        for _, b in ipairs(lista) do
+            local dist = math.abs(b.c - 4) + math.abs(b.l - 2)
+            t.verdadeiro(dist >= 2, string.format("broto em (%d, %d) colado no defensor", b.c, b.l))
+        end
+    end },
 }

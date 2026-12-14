@@ -79,12 +79,15 @@ end
 -- Olha os vizinhos na ordem das bombas.DIRECOES (cima, direita, baixo, esquerda).
 -- Um broto só nasce onde dá para andar (colisao.pode_andar) e onde não tem outro inimigo.
 -- Para quando já nasceram MAX_BROTOS. Devolve quantos brotos nasceram.
-function inimigos.brotar(lista, mae, m)
+-- "evitar" (opcional) é o defensor: o broto não nasce na casa dele nem encostado nele
+-- (distância de pelo menos 2 passos), para não tirar uma vida sem dar chance de reagir.
+function inimigos.brotar(lista, mae, m, evitar)
     local nasceram = 0
     for _, d in ipairs(bombas.DIRECOES) do
         if nasceram >= inimigos.MAX_BROTOS then break end
         local c, l = mae.c + d.dc, mae.l + d.dl
-        if colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
+        local longe = not evitar or math.abs(c - evitar.c) + math.abs(l - evitar.l) >= 2
+        if longe and colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
             table.insert(lista, inimigos.novo("broto", c, l))
             nasceram = nasceram + 1
         end
