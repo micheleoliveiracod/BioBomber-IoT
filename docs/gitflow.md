@@ -63,6 +63,15 @@ Cada teste tem o número do passo do roteiro no nome, por exemplo `passo 4 · bo
   - `Closes #N`.
 - **Merge:** `--no-ff`.
 
+## Contribuições externas (fork)
+
+O projeto é aberto a contribuições. Quem não faz parte da manutenção contribui **somente por fork**:
+- a branch nasce da `develop` do repositório original e segue os mesmos nomes (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`);
+- os commits seguem a convenção acima;
+- o PR vai do fork para a `develop` do repositório original, com o template preenchido e o CI verde.
+
+O passo a passo para quem está começando está em [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 ## Kanban (GitHub Projects, 4 colunas)
 
 `Backlog` → `In Progress` → `In Review` → `Done`
