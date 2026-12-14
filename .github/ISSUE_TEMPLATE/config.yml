@@ -3,6 +3,9 @@ contact_links:
   - name: 📚 Documentação do Projeto
     url: https://github.com/micheleoliveiracod/BioBomber-IoT/blob/main/README.md
     about: Mapa das fases e organização do repositório
+  - name: 🤝 Como contribuir
+    url: https://github.com/micheleoliveiracod/BioBomber-IoT/blob/develop/CONTRIBUTING.md
+    about: Fork, commits semânticos e Pull Request padronizado
   - name: 🎯 Gitflow do projeto
     url: https://github.com/micheleoliveiracod/BioBomber-IoT/blob/main/docs/gitflow.md
     about: Branches, commits, PRs, milestones e Kanban

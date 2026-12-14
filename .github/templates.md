@@ -30,3 +30,4 @@ Ele é aplicado automaticamente ao abrir um PR e tem as seções:
 - **Título** no formato `<tipo>(<escopo>): <descrição>` (Conventional Commits).
 - **Um commit por passo**, feito só depois do teste daquele passo passar.
 - Use **`Closes #N`** para a issue fechar sozinha no merge.
+- Contribuições externas chegam por **fork**, com PR para a `develop`. Veja [CONTRIBUTING.md](../CONTRIBUTING.md).
