@@ -1,5 +1,13 @@
 -- jogo/ui.lua: desenha a faixa do topo, o painel lateral com as instruções da fase
--- e as mensagens de erro. Este arquivo já vem pronto.
+-- e as mensagens de erro.
+--
+-- O painel tem dois modos:
+--   - modo aluno (padrão): só o que ajuda a jogar e a aprender;
+--   - modo professor (F2): mostra também os testes da fase e o arquivo da lição.
+-- O painel é montado de cima para baixo: cada bloco mede a altura do próprio texto
+-- e o próximo começa logo abaixo. Assim nada se sobrepõe, qualquer que seja o tamanho do texto.
+
+local escala = require("jogo.escala")
 
 local ui = {}
 
@@ -8,9 +16,23 @@ ui.PAINEL_X = 600     -- onde começa o painel lateral (à direita do mapa)
 ui.LARGURA = 960
 ui.ALTURA = 580
 
-local function texto(t, x, y, cor)
+local MARGEM = 16
+local LARGURA_TEXTO = ui.LARGURA - ui.PAINEL_X - 2 * MARGEM
+
+local function texto(t, x, y, cor, tamanho)
+    if tamanho then love.graphics.setFont(escala.fonte(tamanho)) end
     love.graphics.setColor(cor or { 1, 1, 1 })
     love.graphics.print(t, x, y)
+end
+
+-- Escreve um parágrafo com quebra de linha e devolve a altura que ele ocupou.
+local function paragrafo(t, x, y, largura, cor, tamanho)
+    local f = escala.fonte(tamanho)
+    love.graphics.setFont(f)
+    love.graphics.setColor(cor)
+    love.graphics.printf(t, x, y, largura)
+    local _, linhas = f:getWrap(t, largura)
+    return #linhas * f:getHeight() * f:getLineHeight()
 end
 
 -- Usa conversoes.formatar_tempo (da fase 1) quando ela já estiver escrita.
@@ -25,55 +47,133 @@ local function tempo_formatado(segundos)
 end
 
 function ui.fundo()
-    love.graphics.clear(0.08, 0.09, 0.11)
+    love.graphics.setColor(0.08, 0.09, 0.11)
+    love.graphics.rectangle("fill", 0, 0, ui.LARGURA, ui.ALTURA)   -- só a área do jogo (fora dela fica preto)
 end
 
 -- Mostra o erro de quando um módulo não carrega (por exemplo, quando falta um "end").
 function ui.erro(mensagem)
-    texto("Erro ao carregar um dos módulos:", 20, 20, { 1, 0.6, 0.6 })
+    texto("Erro ao carregar um dos módulos:", 20, 20, { 1, 0.6, 0.6 }, 14)
     love.graphics.setColor(1, 1, 1)
     love.graphics.printf(mensagem, 20, 50, ui.LARGURA - 40)
     texto("Após a correção, F5 recarrega os módulos.", 20, ui.ALTURA - 40, { 0.6, 0.9, 1 })
+end
+
+-- Um coração (vida): dois círculos em cima e um triângulo embaixo.
+local function coracao(x, y, r, cheio)
+    if cheio then love.graphics.setColor(1, 0.35, 0.45) else love.graphics.setColor(1, 1, 1, 0.18) end
+    love.graphics.circle("fill", x - r * 0.5, y, r * 0.55)
+    love.graphics.circle("fill", x + r * 0.5, y, r * 0.55)
+    love.graphics.polygon("fill", x - r * 1.03, y + r * 0.15, x + r * 1.03, y + r * 0.15, x, y + r * 1.15)
 end
 
 function ui.topo(estado)
     love.graphics.setColor(0.13, 0.15, 0.19)
     love.graphics.rectangle("fill", 0, 0, ui.LARGURA, ui.TOPO)
     local d = estado.dados or {}
-    texto(string.format("BioBomber  |  Fase %d: %s", estado.nivel, d.nome or "?"), 12, 10, { 0.6, 0.9, 1 })
-    local vidas = estado.agente and estado.agente.vidas or "-"
-    texto(string.format("Tempo %s    Pontos %s    Vidas %s",
-        tempo_formatado(estado.tempo or 0), tostring(estado.pontos or 0), tostring(vidas)), 12, 34)
+
+    -- nome da fase
+    texto(string.format("Fase %d", estado.nivel), 14, 8, { 0.6, 0.9, 1 }, 13)
+    texto(d.nome or "?", 14, 26, { 1, 1, 1 }, 20)
+
+    -- vidas em corações
+    local a = estado.agente
+    local vidas = a and a.vidas or 0
+    local maximo = math.max(5, vidas)
+    for i = 1, maximo do
+        coracao(222 + (i - 1) * 24, 28, 9, i <= vidas)
+    end
+
+    -- barra de tempo: vai esvaziando e fica vermelha nos últimos 30 segundos
+    local total = d.tempo or 1
+    local resto = math.max(0, estado.tempo or 0)
+    local bx, by, bw, bh = 370, 22, 300, 16
+    love.graphics.setColor(1, 1, 1, 0.12)
+    love.graphics.rectangle("fill", bx, by, bw, bh, 8)
+    if resto <= 30 then love.graphics.setColor(1, 0.4, 0.4) else love.graphics.setColor(0.45, 0.85, 1) end
+    love.graphics.rectangle("fill", bx, by, bw * math.min(1, resto / total), bh, 8)
+    texto(tempo_formatado(resto), bx + bw + 10, by - 3, { 1, 1, 1 }, 18)
+
+    -- pontos
+    love.graphics.setFont(escala.fonte(13))
+    love.graphics.setColor(0.7, 0.75, 0.8)
+    love.graphics.printf("PONTOS", ui.LARGURA - 200, 8, 186, "right")
+    love.graphics.setFont(escala.fonte(22))
+    love.graphics.setColor(1, 0.85, 0.3)
+    love.graphics.printf(tostring(estado.pontos or 0), ui.LARGURA - 200, 24, 186, "right")
 end
 
-function ui.painel_lateral(estado)
-    local x, y = ui.PAINEL_X + 16, ui.TOPO + 12
+-- extras (opcional) vem do main.lua:
+--   extras.agressores       texto com os inimigos restantes por tipo
+--   extras.monitor(x, y, w) função que desenha o monitor do paciente e devolve a altura
+function ui.painel_lateral(estado, extras)
+    extras = extras or {}
+    local x, y = ui.PAINEL_X + MARGEM, ui.TOPO + 12
     love.graphics.setColor(0.11, 0.12, 0.15)
     love.graphics.rectangle("fill", ui.PAINEL_X, ui.TOPO, ui.LARGURA - ui.PAINEL_X, ui.ALTURA - ui.TOPO)
 
     local d = estado.dados or {}
-    texto("Local: " .. (d.local_corpo or "?"), x, y, { 0.6, 0.9, 1 })
-    texto("Defensor: " .. (d.defensor or "?"), x, y + 18, { 0.5, 1, 0.6 })
-    texto("Ameaça: " .. (d.ameaca or "?"), x, y + 36, { 1, 0.75, 0.4 })
-    love.graphics.setColor(0.85, 0.85, 0.85)
-    love.graphics.printf(d.descricao or "", x, y + 58, 330)
-    love.graphics.setColor(0.75, 0.8, 1)
-    love.graphics.printf("Imunologia: " .. (d.imunologia or ""), x, y + 128, 330)
 
-    local r = estado.resultado_testes
-    local ty = y + 190
-    if r then
-        local cor = (r.passou == r.total and r.total > 0) and { 0.5, 1, 0.5 } or { 1, 0.6, 0.6 }
-        texto(string.format("Testes da fase %d: %d/%d", estado.nivel, r.passou, r.total), x, ty, cor)
-        if r.primeira_falha then
-            love.graphics.setColor(1, 0.7, 0.7)
-            love.graphics.printf("Primeira falha: " .. r.primeira_falha, x, ty + 18, 330)
-        end
+    -- onde estamos e quem luta contra quem
+    texto(d.local_corpo or "?", x, y, { 0.6, 0.9, 1 }, 18)
+    y = y + 26
+    love.graphics.setFont(escala.fonte(14))
+    local defensor = d.defensor or "?"
+    texto(defensor, x, y, { 0.5, 1, 0.6 })
+    local w = escala.fonte(14):getWidth(defensor .. "  ")
+    texto("contra", x + w, y, { 0.6, 0.6, 0.65 })
+    w = w + escala.fonte(14):getWidth("contra  ")
+    texto(d.ameaca or "?", x + w, y, { 1, 0.75, 0.4 })
+    y = y + 26
+
+    -- descrição da fase
+    y = y + paragrafo(d.descricao or "", x, y, LARGURA_TEXTO, { 0.85, 0.85, 0.85 }, 14) + 10
+
+    -- "Você sabia?" num quadro destacado
+    local f = escala.fonte(14)
+    local _, linhas = f:getWrap(d.imunologia or "", LARGURA_TEXTO - 20)
+    local altura_quadro = 30 + #linhas * f:getHeight() * f:getLineHeight()
+    love.graphics.setColor(0.16, 0.2, 0.3)
+    love.graphics.rectangle("fill", x - 4, y, LARGURA_TEXTO + 8, altura_quadro, 8)
+    texto("Você sabia?", x + 6, y + 6, { 0.75, 0.82, 1 }, 13)
+    paragrafo(d.imunologia or "", x + 6, y + 24, LARGURA_TEXTO - 20, { 0.88, 0.9, 1 }, 14)
+    y = y + altura_quadro + 12
+
+    -- agressores restantes
+    if extras.agressores then
+        y = y + paragrafo("Agressores: " .. extras.agressores, x, y, LARGURA_TEXTO, { 1, 0.75, 0.4 }, 14) + 10
     end
 
-    texto(string.format("Lição: docs/licoes/fase%02d.md", estado.nivel), x, ty + 56, { 0.6, 0.9, 1 })
-    texto("F5 recarrega  |  PgUp/PgDn troca de fase", x, ui.ALTURA - 50, { 0.6, 0.6, 0.6 })
-    texto("Setas/WASD andam  |  Espaço = bomba", x, ui.ALTURA - 30, { 0.6, 0.6, 0.6 })
+    -- monitor do paciente (fase 4 em diante)
+    if extras.monitor then
+        love.graphics.setFont(escala.fonte(13))
+        y = y + extras.monitor(x - 4, y, LARGURA_TEXTO + 8) + 10
+    end
+
+    -- modo professor: testes e lição
+    if estado.modo_professor then
+        local r = estado.resultado_testes
+        local py = ui.ALTURA - 112
+        if r then
+            local cor = (r.passou == r.total and r.total > 0) and { 0.5, 1, 0.5 } or { 1, 0.6, 0.6 }
+            texto(string.format("Testes da fase %d: %d/%d", estado.nivel, r.passou, r.total), x, py, cor, 13)
+            if r.primeira_falha then
+                love.graphics.setColor(1, 0.7, 0.7)
+                love.graphics.printf("Primeira falha: " .. r.primeira_falha, x, py + 16, LARGURA_TEXTO)
+            end
+        end
+        texto(string.format("Lição: docs/licoes/fase%02d.md", estado.nivel), x, py + 36, { 0.6, 0.9, 1 }, 13)
+    end
+
+    -- ajuda no rodapé
+    love.graphics.setFont(escala.fonte(12))
+    love.graphics.setColor(0.55, 0.58, 0.62)
+    if estado.modo_professor then
+        love.graphics.printf("F5 recarrega  ·  PgUp/PgDn troca de fase", x, ui.ALTURA - 54, LARGURA_TEXTO)
+    end
+    love.graphics.printf("Setas andam  ·  Espaço cápsula  ·  P pausa", x, ui.ALTURA - 38, LARGURA_TEXTO)
+    love.graphics.printf("M som  ·  F11 tela cheia  ·  F2 modo " .. (estado.modo_professor and "aluno" or "professor"),
+        x, ui.ALTURA - 22, LARGURA_TEXTO)
 end
 
 return ui

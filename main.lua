@@ -61,6 +61,8 @@ local function carregar_modulos()
     J.telas = require("jogo.telas")
     J.sons = require("jogo.sons")
     J.sons.iniciar()
+    J.escala = require("jogo.escala")
+    if love.window and love.window.isOpen() then J.escala.atualizar(love.graphics.getDimensions()) end
 end
 
 local function existe_nivel(n)
@@ -181,6 +183,18 @@ local function explodir(b)
     aplicar_chamas()
 end
 
+-- Movimento suave: a posição na tela (vc, vl) desliza até a célula de verdade (c, l).
+-- A lógica do jogo continua toda em células; isto só muda o desenho.
+local function suavizar(obj, dt)
+    if not obj.vc or math.abs(obj.vc - obj.c) + math.abs(obj.vl - obj.l) > 2 then
+        obj.vc, obj.vl = obj.c, obj.l     -- primeira vez, ou um salto grande: vai direto
+        return
+    end
+    local k = math.min(1, dt * 18)
+    obj.vc = obj.vc + (obj.c - obj.vc) * k
+    obj.vl = obj.vl + (obj.l - obj.vl) * k
+end
+
 -- Tem anticorpo na célula (c, l) agora?
 local function explosao_em(c, l)
     for _, x in ipairs(estado.explosoes) do
@@ -216,18 +230,36 @@ function love.load(args)
         if a == "--fase" and tonumber(args[i + 1]) then
             estado.nivel = math.max(1, math.min(10, tonumber(args[i + 1])))
         end
+        -- "love . --fase 3 --captura" salva um print da fase (na pasta de dados do LÖVE) e fecha
+        if a == "--captura" then estado.captura = 1.2 end
     end
     love.graphics.setDefaultFilter("nearest", "nearest")
     local fase_escolhida = estado.nivel ~= 1
     iniciar()
+    if J.escala then J.escala.janela_inicial() end   -- janela grande, redimensionável
     -- o jogo abre na tela de título (com --fase N vai direto para a apresentação da fase)
     if not estado.erro and not fase_escolhida then estado.situacao = "titulo" end
+    if estado.captura then estado.situacao = "jogando" end
 end
 
 function love.update(dt)
     if not love.window or estado.erro then return end
 
+    if estado.captura then
+        estado.captura = estado.captura - dt
+        if estado.captura <= 0 then
+            estado.captura = nil
+            love.graphics.captureScreenshot(string.format("captura_fase%02d.png", estado.nivel))
+            estado.sair = 0.3   -- espera o print ser salvo antes de fechar
+        end
+    end
+    if estado.sair then
+        estado.sair = estado.sair - dt
+        if estado.sair <= 0 then love.event.quit() end
+    end
     estado.espera = math.max(0, estado.espera - dt)
+    if estado.agente then suavizar(estado.agente, dt) end
+    for _, e in ipairs(estado.inimigos) do suavizar(e, dt) end
     if estado.situacao ~= "jogando" then return end
 
     -- >>> FASE 1 (passo 6): desconte o tempo da fase
@@ -283,8 +315,14 @@ function love.update(dt)
     end
 end
 
+function love.resize(w, h)
+    if J.escala then J.escala.atualizar(w, h) end
+end
+
 function love.keypressed(tecla)
     if tecla == "f5" then recarregar() return end
+    if tecla == "f11" and J.escala then J.escala.alternar_tela_cheia() return end
+    if tecla == "f2" then estado.modo_professor = not estado.modo_professor return end
     if tecla == "escape" then love.event.quit() return end
     if tecla == "pageup" and estado.nivel < 10 then estado.nivel = estado.nivel + 1 iniciar() return end
     if tecla == "pagedown" and estado.nivel > 1 then estado.nivel = estado.nivel - 1 iniciar() return end
@@ -338,9 +376,15 @@ local function aviso(texto, cor)
 end
 
 function love.draw()
+    love.graphics.clear(0, 0, 0)
+    if J.escala then
+        J.escala.comecar()                            -- tudo abaixo é desenhado na área virtual 960 x 580
+        love.graphics.setFont(J.escala.fonte(14))
+    end
     J.ui.fundo()
     if estado.erro then
         J.ui.erro(estado.erro)
+        if J.escala then J.escala.terminar() end
         return
     end
 
@@ -349,13 +393,14 @@ function love.draw()
     love.graphics.translate(0, J.ui.TOPO)   -- o mapa começa abaixo da faixa do topo
 
     -- >>> FASE 3 (passo 9): mapa, cápsulas, anticorpos e inimigos
-    J.mapa.desenhar(estado.mapa, tam)
-    for _, sensor in ipairs(estado.sensores) do sensor:desenhar(tam) end   -- FASE 4
+    J.mapa.desenhar(estado.mapa, tam, estado.dados.cores)   -- cada fase com a sua paleta
+    for _, sensor in ipairs(estado.sensores) do   -- FASE 4
+        local a = estado.agente
+        sensor:desenhar(tam, math.abs(a.c - sensor.c) + math.abs(a.l - sensor.l) <= sensor.raio + 1)
+    end
     J.bombas.desenhar(estado.bombas, tam)
     for _, x in ipairs(estado.explosoes) do
-        local cor = J.config.COR_EXPLOSAO
-        love.graphics.setColor(cor[1], cor[2], cor[3], 0.35 + 0.6 * (x.tempo / DURACAO_EXPLOSAO))
-        love.graphics.rectangle("fill", (x.c - 1) * tam + 3, (x.l - 1) * tam + 3, tam - 6, tam - 6, 6)
+        J.bombas.desenhar_explosao(x.c, x.l, tam, 1 - x.tempo / DURACAO_EXPLOSAO)
     end
     J.inimigos.desenhar(estado.inimigos, tam)
 
@@ -363,7 +408,10 @@ function love.draw()
     -- (fase 3: pisca enquanto está invencível)
     -- (cada defensor tem o seu desenho: jogo/defensores.lua)
     if estado.agente.invencivel <= 0 or math.floor(estado.agente.invencivel * 10) % 2 == 0 then
-        J.defensores.desenhar(estado.agente, tam, estado.dados.defensor, love.timer.getTime())
+        -- desenha na posição suave: uma "cópia" do agente com c/l visuais (o resto vem do agente)
+        local a = estado.agente
+        local na_tela = setmetatable({ c = a.vc or a.c, l = a.vl or a.l }, { __index = a })
+        J.defensores.desenhar(na_tela, tam, estado.dados.defensor, love.timer.getTime())
     end
 
     if estado.situacao == "jogando" and estado.mapa.porta.revelada and #estado.inimigos > 0
@@ -373,23 +421,23 @@ function love.draw()
 
     love.graphics.pop()
 
-    J.ui.topo(estado)
-    J.ui.painel_lateral(estado)
-
     -- >>> FASE 3 (passo 9): contagem de inimigos por tipo no painel (pairs percorre o dicionário)
     local partes = {}
     for tipo, n in pairs(J.inimigos.contar_por_tipo(estado.inimigos)) do
         table.insert(partes, tipo .. " " .. n)
     end
     table.sort(partes)
-    love.graphics.setColor(1, 0.75, 0.4)
-    love.graphics.printf("Agressores: " .. (#partes > 0 and table.concat(partes, ", ") or "nenhum"),
-        J.ui.PAINEL_X + 16, J.ui.TOPO + 290, 330)
 
+    local extras = { agressores = #partes > 0 and table.concat(partes, ", ") or "nenhum" }
     -- >>> FASE 4 (passo 8): monitor do paciente com a telemetria dos sensores
     if estado.dados.iot then
-        J.painel.desenhar(estado.monitor, J.ui.PAINEL_X + 12, J.ui.TOPO + 312, 336, estado.broker.publicadas)
+        extras.monitor = function(x, y, largura)
+            return J.painel.desenhar(estado.monitor, x, y, largura, estado.broker.publicadas)
+        end
     end
+
+    J.ui.topo(estado)
+    J.ui.painel_lateral(estado, extras)
 
     -- Telas por cima de tudo (jogo/telas.lua). A fonte é guardada e devolvida no fim.
     local fonte_anterior = love.graphics.getFont()
@@ -405,6 +453,7 @@ function love.draw()
     love.graphics.setFont(fonte_anterior)
     if not J.sons.ligado then
         love.graphics.setColor(1, 1, 1, 0.6)
-        love.graphics.print("som desligado (M)", J.ui.LARGURA - 120, 8)
+        love.graphics.print("som desligado (M)", J.ui.LARGURA - 130, 8)
     end
+    J.escala.terminar()
 end

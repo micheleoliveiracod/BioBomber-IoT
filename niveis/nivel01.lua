@@ -20,6 +20,12 @@ return {
     imunologia = "Imunidade inata: o neutrófilo é a primeira célula de defesa a chegar numa infecção e destrói bactérias.",
     tempo = 180,
     iot = false,
+    -- Paleta da fase (mapa.desenhar): ferida na pele
+    cores = {
+        chao = { 0.24, 0.13, 0.11 },      -- derme exposta pelo corte
+        parede = { 0.89, 0.72, 0.60 },    -- pele
+        biofilme = { 0.86, 0.70, 0.32 },  -- crosta / pus
+    },
     mapa = {
         "###############",
         "#P..%..%......#",

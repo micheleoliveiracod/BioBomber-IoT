@@ -29,7 +29,7 @@ config.COR_BOMBA    = { 1.00, 0.85, 0.20 }  -- cápsula de anticorpos dourado
 config.COR_EXPLOSAO = { 0.60, 0.95, 1.00 }  -- liberação de anticorpos ciano-claro
 
 -- Fase 3: cores usadas pelo mapa.desenhar
-config.COR_BIOFILME = { 0.45, 0.55, 0.25 }  -- biofilme / muco: verde-oliva
+config.COR_BIOFILME = { 0.93, 0.84, 0.62 }  -- biofilme / fibrina: amarelo-claro (paleta padrão, usada na fase 2)
 config.COR_PORTA    = { 0.20, 0.65, 0.45 }  -- saída revelada: verde
 config.COR_SENSOR   = { 0.25, 0.35, 0.55 }  -- nanossensor (fase 4 em diante): azul
 

@@ -20,6 +20,7 @@ return {
     imunologia = "Algumas bactérias têm cápsula. Anticorpos marcam a cápsula (opsonização) para o fagócito conseguir destruí-las.",
     tempo = 180,
     iot = false,
+    -- Sem "cores": esta fase usa a paleta padrão do config.lua (vaso sanguíneo).
     mapa = {
         "###############",
         "#P...%%..b....#",

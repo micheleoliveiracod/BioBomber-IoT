@@ -3,13 +3,10 @@
 
 local telas = {}
 
-local LARGURA, ALTURA = 960, 580
-local fontes = {}
+local escala = require("jogo.escala")
 
-local function fonte(tamanho)
-    if not fontes[tamanho] then fontes[tamanho] = love.graphics.newFont(tamanho) end
-    return fontes[tamanho]
-end
+local LARGURA, ALTURA = escala.LARGURA, escala.ALTURA
+local fonte = escala.fonte   -- fontes nítidas em qualquer tamanho de janela
 
 -- Fundo escuro + quadro central. Devolve a posição do quadro.
 local function quadro(largura, altura, cor_borda)
@@ -48,9 +45,8 @@ function telas.titulo(t)
     centralizado("BioBomber", y + 40, 54, { 0.6, 0.95, 1 })
     centralizado("Defenda o corpo humano com cápsulas de anticorpos", y + 120, 17, { 0.85, 0.85, 0.85 })
     centralizado("Cada fase é um lugar do corpo, uma célula de defesa e um invasor diferente.", y + 150, 14, { 0.7, 0.75, 0.8 })
-    centralizado("Setas/WASD andam  ·  Espaço solta a cápsula  ·  P pausa  ·  M som", y + 205, 14, { 0.7, 0.75, 0.8 })
+    centralizado("Setas/WASD andam  ·  Espaço solta a cápsula  ·  P pausa  ·  M som  ·  F11 tela cheia", y + 205, 14, { 0.7, 0.75, 0.8 })
     aviso_tecla("Aperte Enter para jogar", y + 270, t)
-    love.graphics.setFont(fonte(12))
 end
 
 function telas.intro(dados, nivel, t)
@@ -62,14 +58,12 @@ function telas.intro(dados, nivel, t)
     texto_bloco(dados.descricao or "", x + 36, y + 130, 568, 15)
     texto_bloco("Você sabia? " .. (dados.imunologia or ""), x + 36, y + 215, 568, 15, { 0.75, 0.82, 1 })
     aviso_tecla("Aperte Enter para começar", y + 315, t)
-    love.graphics.setFont(fonte(12))
 end
 
 function telas.pausa(t)
     local _, y = quadro(360, 140)
     centralizado("Pausado", y + 30, 30, { 0.6, 0.9, 1 })
     aviso_tecla("P para continuar", y + 90, t)
-    love.graphics.setFont(fonte(12))
 end
 
 function telas.vitoria(dados, placar, t)
@@ -88,7 +82,6 @@ function telas.vitoria(dados, placar, t)
     end
     texto_bloco(dados.imunologia or "", x + 36, y + 200, 488, 14, { 0.75, 0.82, 1 })
     aviso_tecla("Enter: próxima fase", y + 290, t)
-    love.graphics.setFont(fonte(12))
 end
 
 function telas.derrota(motivo, t)
@@ -96,7 +89,6 @@ function telas.derrota(motivo, t)
     centralizado("A infecção venceu desta vez", y + 30, 26, { 1, 0.6, 0.6 })
     centralizado(motivo or "", y + 82, 16, { 0.85, 0.85, 0.85 })
     aviso_tecla("Enter: tentar de novo", y + 145, t)
-    love.graphics.setFont(fonte(12))
 end
 
 function telas.fim(pontos, t)
@@ -104,7 +96,6 @@ function telas.fim(pontos, t)
     centralizado("Você concluiu todas as fases disponíveis!", y + 34, 22, { 1, 0.85, 0.3 })
     centralizado(string.format("Pontuação total: %d", pontos), y + 90, 26, { 1, 1, 1 })
     aviso_tecla("Enter: jogar de novo desde a fase 1", y + 160, t)
-    love.graphics.setFont(fonte(12))
 end
 
 return telas

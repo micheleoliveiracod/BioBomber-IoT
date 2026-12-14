@@ -20,6 +20,12 @@ return {
     imunologia = "Fagocitose: o macrófago engole fungos e restos de células. A Candida faz parte da microbiota oral e se reproduz por brotamento.",
     tempo = 240,          -- eram 200 s: pouco para eliminar até 12 agressores (leveduras + brotos)
     iot = false,
+    -- Paleta da fase (mapa.desenhar): mucosa da boca
+    cores = {
+        chao = { 0.33, 0.07, 0.17 },      -- tecido úmido, vermelho-arroxeado
+        parede = { 0.95, 0.58, 0.66 },    -- mucosa rosada
+        biofilme = { 0.70, 0.62, 0.80 },  -- muco / placa, lilás-acinzentado
+    },
     mapa = {
         "###############",
         "#P..%%.%...l..#",

@@ -88,7 +88,9 @@ function inimigos.brotar(lista, mae, m, evitar)
         local c, l = mae.c + d.dc, mae.l + d.dl
         local longe = not evitar or math.abs(c - evitar.c) + math.abs(l - evitar.l) >= 2
         if longe and colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
-            table.insert(lista, inimigos.novo("broto", c, l))
+            local broto = inimigos.novo("broto", c, l)
+            broto.vc, broto.vl = mae.c, mae.l   -- na tela, o broto "sai" de dentro da mãe
+            table.insert(lista, broto)
             nasceram = nasceram + 1
         end
     end
@@ -171,13 +173,15 @@ end
 local function desenhar_bacteria(x, y, tam, cor)
     love.graphics.setColor(cor)
     love.graphics.rectangle("fill", x - tam * 0.3, y - tam * 0.14, tam * 0.6, tam * 0.28, tam * 0.14)
-    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.setColor(0, 0, 0, 0.6)   -- contorno escuro: destaca do chão sem depender da cor
+    love.graphics.rectangle("line", x - tam * 0.3, y - tam * 0.14, tam * 0.6, tam * 0.28, tam * 0.14)
     love.graphics.line(x + tam * 0.3, y, x + tam * 0.42, y - tam * 0.08)   -- flagelo
 end
 
 function inimigos.desenhar(lista, tam)
     for _, e in ipairs(lista) do
-        local x, y = (e.c - 1) * tam + tam / 2, (e.l - 1) * tam + tam / 2
+        -- vc/vl é a posição "visual" (desliza até c/l); sem ela, usa a própria célula
+        local x, y = ((e.vc or e.c) - 1) * tam + tam / 2, ((e.vl or e.l) - 1) * tam + tam / 2
         if e.tipo == "bacteria" then
             desenhar_bacteria(x, y, tam, { 0.55, 0.85, 0.30 })
         elseif e.tipo == "encapsulada" then

@@ -82,4 +82,34 @@ function bombas.desenhar(lista, tam)
     end
 end
 
+-- Um anticorpo (imunoglobulina) em forma de Y, girado no ângulo "ang".
+local function anticorpo(x, y, tam, ang)
+    local c, s = math.cos(ang), math.sin(ang)
+    local function p(dx, dy) return x + dx * c - dy * s, y + dx * s + dy * c end
+    local bx, by = p(0, tam * 0.12)
+    local mx, my = p(0, 0)
+    local ex, ey = p(-tam * 0.1, -tam * 0.12)
+    local dx, dy = p(tam * 0.1, -tam * 0.12)
+    love.graphics.line(bx, by, mx, my)
+    love.graphics.line(mx, my, ex, ey)
+    love.graphics.line(mx, my, dx, dy)
+end
+
+-- Desenha os anticorpos numa célula atingida. "progresso" vai de 0 (acabou de explodir) a 1 (sumindo).
+-- Um brilho que apaga e três anticorpos em Y que se espalham e giram.
+function bombas.desenhar_explosao(c, l, tam, progresso)
+    local x, y = (c - 1) * tam + tam / 2, (l - 1) * tam + tam / 2
+    local cor = config.COR_EXPLOSAO
+    love.graphics.setColor(cor[1], cor[2], cor[3], 0.75 * (1 - progresso))
+    love.graphics.rectangle("fill", x - tam * 0.46, y - tam * 0.46, tam * 0.92, tam * 0.92, tam * 0.25)
+    love.graphics.setColor(1, 1, 1, 0.9 * (1 - progresso))
+    love.graphics.setLineWidth(2)
+    for k = 0, 2 do
+        local ang = k * 2 * math.pi / 3 + progresso * 2.5 + (c * 3 + l) * 0.7
+        local raio = tam * (0.08 + 0.26 * progresso)
+        anticorpo(x + math.cos(ang) * raio, y + math.sin(ang) * raio, tam * (1.1 - 0.3 * progresso), ang + math.pi / 2)
+    end
+    love.graphics.setLineWidth(1)
+end
+
 return bombas
