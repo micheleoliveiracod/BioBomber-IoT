@@ -79,12 +79,15 @@ end
 -- Olha os vizinhos na ordem das bombas.DIRECOES (cima, direita, baixo, esquerda).
 -- Um broto só nasce onde dá para andar (colisao.pode_andar) e onde não tem outro inimigo.
 -- Para quando já nasceram MAX_BROTOS. Devolve quantos brotos nasceram.
-function inimigos.brotar(lista, mae, m)
+-- "evitar" (opcional) é o defensor: o broto não nasce na casa dele nem encostado nele
+-- (distância de pelo menos 2 passos), para não tirar uma vida sem dar chance de reagir.
+function inimigos.brotar(lista, mae, m, evitar)
     local nasceram = 0
     for _, d in ipairs(bombas.DIRECOES) do
         if nasceram >= inimigos.MAX_BROTOS then break end
         local c, l = mae.c + d.dc, mae.l + d.dl
-        if colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
+        local longe = not evitar or math.abs(c - evitar.c) + math.abs(l - evitar.l) >= 2
+        if longe and colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
             table.insert(lista, inimigos.novo("broto", c, l))
             nasceram = nasceram + 1
         end
@@ -132,6 +135,22 @@ function inimigos.atualizar(lista, dt, m, alvo)
                 e:perseguir(alvo.c, alvo.l, m, ocupado)
             else
                 passo_aleatorio(e, lista, m)
+            end
+        end
+    end
+end
+
+-- Chamas: as células de explosão que ainda estão na tela. Cada uma tem um "golpe", uma tabela
+-- dividida por todas as células da MESMA explosão, que lembra quem já foi atingido por ela.
+-- Quem estiver numa chama e ainda não levou aquele golpe perde vida (Inimigo:levar_explosao).
+-- Assim o inimigo que ENTRA na chama depois da explosão também é atingido, como o defensor,
+-- e a encapsulada não perde duas vidas só por atravessar duas células da mesma explosão.
+function inimigos.atingir_por_chamas(lista, chamas)
+    for _, e in ipairs(lista) do
+        for _, chama in ipairs(chamas) do
+            if e.c == chama.c and e.l == chama.l and not chama.golpe[e] then
+                chama.golpe[e] = true
+                e:levar_explosao()
             end
         end
     end

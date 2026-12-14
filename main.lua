@@ -5,7 +5,7 @@
 local J = {}
 
 -- Quanto tempo (s) a explosão de anticorpos fica na tela e quanto tempo a mensagem de fim aparece.
-local DURACAO_EXPLOSAO = 0.45
+local DURACAO_EXPLOSAO = 0.55   -- as chamas ficam um pouco mais e servem de armadilha
 local ESPERA_FIM = 0.8     -- tempo mínimo na tela de vitória/derrota antes de aceitar o Enter
 local AMOSTRAGEM = 0.5      -- FASE 4: os sensores publicam uma leitura a cada 0,5 s (taxa de 2 Hz)
 
@@ -137,14 +137,28 @@ local function atingir_agente()
     end
 end
 
+-- Os anticorpos que ainda estão na tela atingem os inimigos que estão (ou entram) neles.
+-- Quem morre sai da lista; a levedura deixa brotos (brotamento), longe do defensor.
+local function aplicar_chamas()
+    J.inimigos.atingir_por_chamas(estado.inimigos, estado.explosoes)
+    for _, morto in ipairs(J.inimigos.remover_mortos(estado.inimigos)) do
+        estado.eliminados = estado.eliminados + 1
+        J.sons.tocar("eliminar")
+        if morto.tipo == "levedura" then
+            J.inimigos.brotar(estado.inimigos, morto, estado.mapa, estado.agente)
+        end
+    end
+end
+
 -- >>> FASE 3 (passo 8): a cápsula explode e libera anticorpos em cruz
 local function explodir(b)
     local m = estado.mapa
     J.mapa.definir(m, b.c, b.l, "piso")   -- a cápsula sai da célula
     J.sons.tocar("explosao")
 
+    local golpe = {}   -- quem esta explosão já atingiu (dividido por todas as células dela)
     for _, p in ipairs(J.bombas.celulas_explosao(m, b)) do
-        table.insert(estado.explosoes, { c = p.c, l = p.l, tempo = DURACAO_EXPLOSAO })
+        table.insert(estado.explosoes, { c = p.c, l = p.l, tempo = DURACAO_EXPLOSAO, golpe = golpe })
 
         -- o biofilme é destruído; se a saída estava embaixo dele, ela aparece
         if J.mapa.tipo(m, p.c, p.l) == "biofilme" then
@@ -157,27 +171,14 @@ local function explodir(b)
             end
         end
 
-        -- inimigos atingidos perdem vida (a regra de cada tipo está no dano.lua da fase 2)
-        for _, e in ipairs(estado.inimigos) do
-            if e.c == p.c and e.l == p.l then
-                e:levar_explosao()   -- fase 4: método da classe Inimigo
-            end
-        end
-
         -- reação em cadeia: outra cápsula atingida explode logo em seguida
         for _, outra in ipairs(estado.bombas) do
             if outra.c == p.c and outra.l == p.l then outra.tempo = 0 end
         end
     end
 
-    -- quem morreu sai da lista; a levedura deixa brotos (brotamento)
-    for _, morto in ipairs(J.inimigos.remover_mortos(estado.inimigos)) do
-        estado.eliminados = estado.eliminados + 1
-        J.sons.tocar("eliminar")
-        if morto.tipo == "levedura" then
-            J.inimigos.brotar(estado.inimigos, morto, m)
-        end
-    end
+    -- inimigos atingidos perdem vida (a regra de cada tipo está no dano.lua da fase 2)
+    aplicar_chamas()
 end
 
 -- Tem anticorpo na célula (c, l) agora?
@@ -257,6 +258,7 @@ function love.update(dt)
         x.tempo = x.tempo - dt
         if x.tempo <= 0 then table.remove(estado.explosoes, i) end
     end
+    aplicar_chamas()   -- inimigo que andou para dentro de uma chama também é atingido
 
     -- o defensor se machuca ao encostar num inimigo ou ficar no meio dos anticorpos
     if J.inimigos.em(estado.inimigos, a.c, a.l) or explosao_em(a.c, a.l) then
