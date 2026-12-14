@@ -8,4 +8,5 @@
 
 Documentos complementares:
 - [../README.md](../README.md): apresentação do projeto.
+- [../CONTRIBUTING.md](../CONTRIBUTING.md): como contribuir por fork, com commits semânticos e PR padronizado.
 - [../.github/templates.md](../.github/templates.md): templates de issue e de Pull Request.
