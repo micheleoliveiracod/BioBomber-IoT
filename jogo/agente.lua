@@ -12,14 +12,14 @@ local agente = {}
 -- TODO 1.8 — Cria o agente na célula (c, l) e devolve uma tabela com os campos:
 function agente.novo(c, l)
     return {
-    c = c,                          
-    l = l,                          
-    vidas = config.VIDAS_INICIAIS,
-    bombas = 1,
-    alcance = 2,
-    escudo = false,
-    invencivel = 3,
-}
+        c = c,                          -- coluna onde ele está
+        l = l,                          -- linha onde ele está
+        vidas = config.VIDAS_INICIAIS,
+        bombas = 1,                     -- quantas cápsulas pode ter no mapa ao mesmo tempo
+        alcance = 2,                    -- até quantas células a explosão chega
+        escudo = false,
+        invencivel = 3,                 -- segundos sem levar dano no começo da fase
+    }
 end
 
 -- TODO 1.9 — Desenha o agente. Use a cor de config.COR_AGENTE.
@@ -36,12 +36,12 @@ function agente.desenhar(a, tam)
     -- 3. Corpo da célula
     love.graphics.circle("fill", x, y, tam * 0.4)
 
-    -- 4. Núcleo com 3 lóbulos, como vemos na coloracao de gram
-love.graphics.setColor(config.COR_NUCLEO_AGENTE)
-local r = tam * 0.1
-love.graphics.circle("fill", x - r * 1.6, y, r)
-love.graphics.circle("fill", x,           y, r)
-love.graphics.circle("fill", x + r * 1.6, y, r)
+    -- 4. Núcleo com 3 lóbulos, como vemos no microscópio num esfregaço de sangue corado (Giemsa)
+    love.graphics.setColor(config.COR_NUCLEO_AGENTE)
+    local r = tam * 0.1
+    love.graphics.circle("fill", x - r * 1.6, y, r)
+    love.graphics.circle("fill", x,           y, r)
+    love.graphics.circle("fill", x + r * 1.6, y, r)
 end
 
 -- ===================== FASE 2 =====================

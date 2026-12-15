@@ -36,6 +36,7 @@ local function paragrafo(t, x, y, largura, cor, tamanho)
 end
 
 -- Usa conversoes.formatar_tempo (da fase 1) quando ela já estiver escrita.
+-- (pcall testa sem travar o jogo: quem ainda está na fase 1 vê "--:--" em vez de um erro)
 -- Enquanto não estiver, mostra "--:--".
 local function tempo_formatado(segundos)
     local ok, conv = pcall(require, "jogo.conversoes")
@@ -60,6 +61,7 @@ function ui.erro(mensagem)
 end
 
 -- Um coração (vida): dois círculos em cima e um triângulo embaixo.
+-- "cheio" = vida que ainda tem; vazio = vida perdida (fica quase transparente).
 local function coracao(x, y, r, cheio)
     if cheio then love.graphics.setColor(1, 0.35, 0.45) else love.graphics.setColor(1, 1, 1, 0.18) end
     love.graphics.circle("fill", x - r * 0.5, y, r * 0.55)
@@ -84,7 +86,8 @@ function ui.topo(estado)
         coracao(222 + (i - 1) * 24, 28, 9, i <= vidas)
     end
 
-    -- barra de tempo: vai esvaziando e fica vermelha nos últimos 30 segundos
+    -- barra de tempo: vai esvaziando e fica vermelha nos últimos 30 segundos.
+    -- A parte cheia é a largura total vezes a fração de tempo que sobrou (resto / total).
     local total = d.tempo or 1
     local resto = math.max(0, estado.tempo or 0)
     local bx, by, bw, bh = 370, 22, 300, 16
