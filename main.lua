@@ -1,15 +1,36 @@
 -- main.lua: é por aqui que o LÖVE (versão 11.5) começa a rodar o BioBomber.
--- Este arquivo carrega a fase, recarrega o código com F5, desenha o painel e roda os testes.
+--
+-- COMO UM JOGO FUNCIONA
+-- Um jogo é um programa que repete três coisas, umas 60 vezes por segundo:
+--
+--     love.load()      roda UMA vez, quando o jogo abre: prepara tudo
+--     love.update(dt)  muda o mundo: o tempo passa, os inimigos andam, as cápsulas explodem
+--     love.draw()      desenha o mundo como ele está agora
+--
+-- "dt" é quanto tempo passou desde a última volta (uns 0,016 segundo). Descontar o tempo
+-- usando dt faz o jogo andar na mesma velocidade em qualquer computador.
+-- Quando o jogador aperta uma tecla, o LÖVE chama love.keypressed(tecla).
+--
+-- ONDE FICA CADA COISA
+--     jogo/config.lua        números e cores fixos (fase 1)
+--     jogo/agente.lua        o defensor, a célula que o jogador controla (fases 1 e 2)
+--     jogo/mapa.lua          o tecido do corpo: paredes, biofilme e saída (fase 3)
+--     jogo/bombas.lua        as cápsulas de anticorpos e a explosão em cruz (fase 3)
+--     jogo/inimigos.lua      os agressores: bactérias, leveduras, vírus (fases 3 e 4)
+--     jogo/iot/              os nanossensores e o monitor do paciente (fase 4)
+--     niveis/nivelNN.lua     o desenho e os textos de cada fase
+--     testes/                os testes de cada fase
+--
+-- As marcas ">>> FASE N (passo X)" mostram onde cada lição (docs/licoes) mexe neste arquivo.
 
 -- Todos os módulos do jogo ficam na tabela J. É assim que o F5 consegue recarregar tudo.
 local J = {}
 
--- Quanto tempo (s) a explosão de anticorpos fica na tela e quanto tempo a mensagem de fim aparece.
-local DURACAO_EXPLOSAO = 0.55   -- as chamas ficam um pouco mais e servem de armadilha
-local ESPERA_FIM = 0.8     -- tempo mínimo na tela de vitória/derrota antes de aceitar o Enter
-local AMOSTRAGEM = 0.5      -- FASE 4: os sensores publicam uma leitura a cada 0,5 s (taxa de 2 Hz)
+local DURACAO_EXPLOSAO = 0.55   -- segundos que os anticorpos ficam na tela (e ainda machucam)
+local ESPERA_FIM = 0.8          -- segundos na tela de vitória/derrota antes de aceitar o Enter
+local AMOSTRAGEM = 0.5          -- FASE 4: cada sensor envia uma leitura a cada 0,5 s (2 por segundo)
 
--- Tudo o que muda durante a partida fica guardado aqui.
+-- Tudo o que muda durante a partida fica guardado aqui, numa tabela só.
 local estado = {
     nivel = 1,          -- fase atual (de 1 a 10)
     dados = nil,        -- o que foi lido de niveis/nivelNN.lua
@@ -20,18 +41,22 @@ local estado = {
     mapa = nil,         -- FASE 3
     inimigos = {},      -- FASE 3
     bombas = {},        -- FASE 3
-    explosoes = {},     -- FASE 3: células com anticorpos na tela { c, l, tempo }
+    explosoes = {},     -- FASE 3: células com anticorpos na tela { c, l, tempo, golpe, nova }
     situacao = "titulo",    -- "titulo", "intro", "jogando", "pausa", "vitoria", "derrota" ou "fim"
     placar = nil,       -- pontos da última fase vencida, para a tela de vitória
     motivo = nil,       -- por que a fase foi perdida, para a tela de derrota
-    espera = 0,         -- FASE 3: segundos até sair da tela de vitória/derrota
+    espera = 0,         -- FASE 3: segundos até poder sair da tela de vitória/derrota
     broker = nil,       -- FASE 4: o broker MQTT simulado
     sensores = {},      -- FASE 4: nanossensores do nível
     monitor = nil,      -- FASE 4: o monitor do paciente (jogo/iot/painel.lua)
-    relogio_amostra = 0,    -- FASE 4: tempo acumulado desde a última amostra
+    relogio_amostra = 0,    -- FASE 4: tempo acumulado desde a última leitura
     resultado_testes = nil,
     erro = nil,         -- mensagem de quando algum módulo não carrega
 }
+
+-- ===================================================================
+-- PREPARAR: carregar o código e a fase
+-- ===================================================================
 
 local function carregar_modulos()
     J.ui = require("jogo.ui")
@@ -56,15 +81,18 @@ local function carregar_modulos()
     J.Broker = require("jogo.iot.broker")
     J.painel = require("jogo.iot.painel")
 
-    -- Apresentação: desenho de cada defensor, telas e sons
+    -- Apresentação: desenho de cada defensor, telas, sons e tamanho da janela
     J.defensores = require("jogo.defensores")
     J.telas = require("jogo.telas")
     J.sons = require("jogo.sons")
     J.sons.iniciar()
     J.escala = require("jogo.escala")
-    if love.window and love.window.isOpen() then J.escala.atualizar(love.graphics.getDimensions()) end
+    if love.window and love.window.isOpen() then
+        J.escala.atualizar(love.graphics.getDimensions())
+    end
 end
 
+-- Existe o arquivo niveis/nivelNN.lua? (%02d escreve o número com 2 dígitos: 3 vira "03")
 local function existe_nivel(n)
     return love.filesystem.getInfo(string.format("niveis/nivel%02d.lua", n)) ~= nil
 end
@@ -99,6 +127,7 @@ local function carregar_nivel(n)
         for i, s in ipairs(estado.mapa.sensores) do
             local sensor = J.Sensor.novo(estado.dados.regiao, i, s.c, s.l)
             table.insert(estado.sensores, sensor)
+            -- o monitor "assina" o tópico: toda mensagem desse sensor chega nesta função
             estado.broker:assinar(sensor:topico(), function(topico, mensagem)
                 J.painel.receber(estado.monitor, topico, mensagem)
             end)
@@ -106,17 +135,22 @@ local function carregar_nivel(n)
     end
 end
 
--- Carrega os módulos. Se der erro, a mensagem aparece na tela e o jogo não fecha.
+-- Carrega os módulos e a fase. Se der erro, a mensagem aparece na tela e o jogo não fecha.
+-- pcall ("chamada protegida") roda a função e, se der erro, devolve false em vez de travar.
 local function iniciar()
     package.loaded["jogo.ui"] = nil
     local ok, erro = pcall(function()
         carregar_modulos()
         carregar_nivel(estado.nivel)
     end)
-    estado.erro = (not ok) and tostring(erro) or nil
+    if ok then
+        estado.erro = nil
+    else
+        estado.erro = tostring(erro)
+    end
 end
 
--- O F5 recarrega o código sem precisar fechar o jogo.
+-- O F5 recarrega o código sem precisar fechar o jogo: esquece os módulos já lidos e lê de novo.
 local function recarregar()
     for nome in pairs(package.loaded) do
         if nome:match("^jogo%.") or nome:match("^niveis%.") or nome:match("^testes%.") then
@@ -127,15 +161,26 @@ local function recarregar()
     if not estado.erro then estado.situacao = "jogando" end   -- no F5 volta direto para o jogo
 end
 
+-- ===================================================================
+-- REGRAS DA PARTIDA
+-- ===================================================================
+
+-- Muda a situação para "vitoria" ou "derrota" e toca o som certo.
+local function terminar_fase(situacao, motivo)
+    estado.situacao = situacao
+    estado.motivo = motivo
+    estado.espera = ESPERA_FIM
+    J.sons.tocar(situacao)    -- os sons se chamam "vitoria" e "derrota", igual à situação
+end
+
 -- >>> FASE 3 (passo 7): o que acontece quando o defensor é atingido (por inimigo ou anticorpo)
 local function atingir_agente()
     local resultado = J.dano.agente_atingido(estado.agente)
-    if resultado ~= "invencivel" then J.sons.tocar("dano") end
+    if resultado ~= "invencivel" then
+        J.sons.tocar("dano")
+    end
     if resultado == "fim" then
-        estado.situacao = "derrota"
-        estado.motivo = "O defensor perdeu todas as vidas."
-        estado.espera = ESPERA_FIM
-        J.sons.tocar("derrota")
+        terminar_fase("derrota", "O defensor perdeu todas as vidas.")
     end
 end
 
@@ -168,7 +213,8 @@ local function explodir(b)
 
         -- o biofilme é destruído; se a saída estava embaixo dele, ela aparece
         if J.mapa.tipo(m, p.c, p.l) == "biofilme" then
-            if p.c == m.porta.c and p.l == m.porta.l then
+            local e_a_saida = (p.c == m.porta.c and p.l == m.porta.l)
+            if e_a_saida then
                 J.mapa.definir(m, p.c, p.l, "porta")
                 m.porta.revelada = true
                 J.sons.tocar("porta")
@@ -179,24 +225,14 @@ local function explodir(b)
 
         -- reação em cadeia: outra cápsula atingida explode logo em seguida
         for _, outra in ipairs(estado.bombas) do
-            if outra.c == p.c and outra.l == p.l then outra.tempo = 0 end
+            if outra.c == p.c and outra.l == p.l then
+                outra.tempo = 0
+            end
         end
     end
 
     -- inimigos atingidos perdem vida (a regra de cada tipo está no dano.lua da fase 2)
     aplicar_chamas()
-end
-
--- Movimento suave: a posição na tela (vc, vl) desliza até a célula de verdade (c, l).
--- A lógica do jogo continua toda em células; isto só muda o desenho.
-local function suavizar(obj, dt)
-    if not obj.vc or math.abs(obj.vc - obj.c) + math.abs(obj.vl - obj.l) > 2 then
-        obj.vc, obj.vl = obj.c, obj.l     -- primeira vez, ou um salto grande: vai direto
-        return
-    end
-    local k = math.min(1, dt * 18)
-    obj.vc = obj.vc + (obj.c - obj.vc) * k
-    obj.vl = obj.vl + (obj.l - obj.vl) * k
 end
 
 -- Tem anticorpo na célula (c, l) agora?
@@ -207,6 +243,12 @@ local function explosao_em(c, l)
     return false
 end
 
+-- O defensor está em cima da saída?
+local function agente_na_saida()
+    local a, porta = estado.agente, estado.mapa.porta
+    return a.c == porta.c and a.l == porta.l
+end
+
 -- Terminou a tela de vitória ou derrota: vai para a próxima fase ou repete a atual.
 local function depois_do_fim()
     if estado.situacao == "vitoria" and existe_nivel(estado.nivel + 1) then
@@ -215,16 +257,22 @@ local function depois_do_fim()
     elseif estado.situacao == "vitoria" then
         estado.situacao = "fim"       -- ainda não há próxima fase
     elseif estado.situacao == "fim" then
-        estado.nivel, estado.pontos = 1, 0
+        estado.nivel = 1
+        estado.pontos = 0
         iniciar()
     else
         iniciar()                      -- derrota: recomeça a mesma fase
     end
 end
 
+-- ===================================================================
+-- LOVE.LOAD: roda uma vez, quando o jogo abre
+-- ===================================================================
+
 function love.load(args)
-    -- Modo de teste: "lovec . --teste 3" roda os testes da fase 3 e fecha o jogo.
+    -- Lê as opções da linha de comando (o que vem depois de "love .")
     for i, a in ipairs(args) do
+        -- "lovec . --teste 3" roda os testes da fase 3 e fecha o jogo.
         if a == "--teste" then
             local falhas = require("testes.rodar").executar(tonumber(args[i + 1]))
             love.event.quit(falhas == 0 and 0 or 1)
@@ -235,20 +283,27 @@ function love.load(args)
             estado.nivel = math.max(1, math.min(10, tonumber(args[i + 1])))
         end
         -- "love . --fase 3 --captura" salva um print da fase (na pasta de dados do LÖVE) e fecha
-        if a == "--captura" then estado.captura = 1.2 end
+        if a == "--captura" then
+            estado.captura = 1.2
+        end
     end
+
     love.graphics.setDefaultFilter("nearest", "nearest")
     local fase_escolhida = estado.nivel ~= 1
     iniciar()
-    if J.escala then J.escala.janela_inicial() end   -- janela grande, redimensionável
+    if J.escala then J.escala.janela_inicial() end   -- janela grande e redimensionável
+
     -- o jogo abre na tela de título (com --fase N vai direto para a apresentação da fase)
     if not estado.erro and not fase_escolhida then estado.situacao = "titulo" end
     if estado.captura then estado.situacao = "jogando" end
 end
 
-function love.update(dt)
-    if not love.window or estado.erro then return end
+-- ===================================================================
+-- LOVE.UPDATE: o mundo muda um pouquinho a cada volta
+-- ===================================================================
 
+-- Só para o "--captura": espera um pouco, tira o print e fecha o jogo.
+local function cuidar_da_captura(dt)
     if estado.captura then
         estado.captura = estado.captura - dt
         if estado.captura <= 0 then
@@ -261,9 +316,79 @@ function love.update(dt)
         estado.sair = estado.sair - dt
         if estado.sair <= 0 then love.event.quit() end
     end
+end
+
+-- Movimento suave: a posição na tela (vc, vl) desliza até a célula de verdade (c, l).
+-- A lógica do jogo continua toda em células; isto só muda o desenho.
+-- A cada volta, a posição na tela anda uma parte (k) do que falta até a célula.
+local function suavizar(obj, dt)
+    local longe = obj.vc and math.abs(obj.vc - obj.c) + math.abs(obj.vl - obj.l) > 2
+    if not obj.vc or longe then
+        obj.vc, obj.vl = obj.c, obj.l     -- primeira vez, ou um salto grande: vai direto
+        return
+    end
+    local k = math.min(1, dt * 18)
+    obj.vc = obj.vc + (obj.c - obj.vc) * k
+    obj.vl = obj.vl + (obj.l - obj.vl) * k
+end
+
+-- >>> FASE 4 (passo 7): amostragem. A cada AMOSTRAGEM segundos cada sensor mede e publica.
+-- O "while" (e não "if") garante que nenhuma leitura se perde se o computador travar um pouco.
+local function publicar_leituras(dt)
+    estado.relogio_amostra = estado.relogio_amostra + dt
+    while estado.relogio_amostra >= AMOSTRAGEM do
+        estado.relogio_amostra = estado.relogio_amostra - AMOSTRAGEM
+        for _, sensor in ipairs(estado.sensores) do
+            local carga = sensor:medir(estado.inimigos)
+            estado.broker:publicar(sensor:topico(), string.format("%d", carga))
+        end
+    end
+end
+
+-- >>> FASE 3 (passo 8): cápsulas que explodiram e anticorpos que somem
+local function atualizar_explosoes(dt)
+    for _, b in ipairs(J.bombas.atualizar(estado.bombas, dt)) do
+        explodir(b)
+    end
+    -- de trás para frente, porque table.remove tira itens da lista (como nas bombas)
+    for i = #estado.explosoes, 1, -1 do
+        local x = estado.explosoes[i]
+        x.nova = false   -- passou o instante da explosão: daqui em diante é o fogo que fica
+        x.tempo = x.tempo - dt
+        if x.tempo <= 0 then
+            table.remove(estado.explosoes, i)
+        end
+    end
+    aplicar_chamas()   -- inimigo que andou para dentro de uma chama também é atingido
+end
+
+-- Ganhou ou perdeu?
+local function conferir_fim_da_fase()
+    local a = estado.agente
+    local todos_eliminados = #estado.inimigos == 0
+
+    if estado.tempo <= 0 then
+        terminar_fase("derrota", "O tempo acabou.")
+    elseif todos_eliminados and estado.mapa.porta.revelada and agente_na_saida() then
+        local ganhos = J.conversoes.calcular_pontos(estado.eliminados, estado.tempo, a.vidas)
+        estado.pontos = estado.pontos + ganhos
+        estado.placar = { eliminados = estado.eliminados, tempo = estado.tempo, vidas = a.vidas, pontos = ganhos }
+        terminar_fase("vitoria")
+    end
+end
+
+function love.update(dt)
+    if not love.window or estado.erro then return end
+
+    cuidar_da_captura(dt)
     estado.espera = math.max(0, estado.espera - dt)
+
+    -- as animações continuam mesmo com o jogo pausado
     if estado.agente then suavizar(estado.agente, dt) end
-    for _, e in ipairs(estado.inimigos) do suavizar(e, dt) end
+    for _, e in ipairs(estado.inimigos) do
+        suavizar(e, dt)
+    end
+
     if estado.situacao ~= "jogando" then return end
 
     -- >>> FASE 1 (passo 6): desconte o tempo da fase
@@ -277,47 +402,16 @@ function love.update(dt)
     J.inimigos.atualizar(estado.inimigos, dt, estado.mapa, a)
     J.inimigos.replicar(estado.inimigos, dt, estado.mapa, a)   -- fase 4: o vírus se multiplica
 
-    -- >>> FASE 4 (passo 7): amostragem. A cada AMOSTRAGEM segundos cada sensor mede e publica.
-    estado.relogio_amostra = estado.relogio_amostra + dt
-    while estado.relogio_amostra >= AMOSTRAGEM do
-        estado.relogio_amostra = estado.relogio_amostra - AMOSTRAGEM
-        for _, sensor in ipairs(estado.sensores) do
-            estado.broker:publicar(sensor:topico(), string.format("%d", sensor:medir(estado.inimigos)))
-        end
-    end
-
-    -- >>> FASE 3 (passo 8): cápsulas que explodiram e anticorpos que somem
-    for _, b in ipairs(J.bombas.atualizar(estado.bombas, dt)) do
-        explodir(b)
-    end
-    for i = #estado.explosoes, 1, -1 do
-        local x = estado.explosoes[i]
-        x.nova = false   -- passou o instante da explosão: daqui em diante é o fogo que fica
-        x.tempo = x.tempo - dt
-        if x.tempo <= 0 then table.remove(estado.explosoes, i) end
-    end
-    aplicar_chamas()   -- inimigo que andou para dentro de uma chama também é atingido
+    publicar_leituras(dt)
+    atualizar_explosoes(dt)
 
     -- o defensor se machuca ao encostar num inimigo ou ficar no meio dos anticorpos
     if J.inimigos.em(estado.inimigos, a.c, a.l) or explosao_em(a.c, a.l) then
         atingir_agente()
     end
 
-    if estado.situacao ~= "jogando" then return end
-
-    if estado.tempo <= 0 then
-        estado.situacao = "derrota"
-        estado.motivo = "O tempo acabou."
-        estado.espera = ESPERA_FIM
-        J.sons.tocar("derrota")
-    elseif #estado.inimigos == 0 and estado.mapa.porta.revelada
-        and a.c == estado.mapa.porta.c and a.l == estado.mapa.porta.l then
-        local ganhos = J.conversoes.calcular_pontos(estado.eliminados, estado.tempo, a.vidas)
-        estado.pontos = estado.pontos + ganhos
-        estado.placar = { eliminados = estado.eliminados, tempo = estado.tempo, vidas = a.vidas, pontos = ganhos }
-        estado.situacao = "vitoria"
-        estado.espera = ESPERA_FIM
-        J.sons.tocar("vitoria")
+    if estado.situacao == "jogando" then
+        conferir_fim_da_fase()
     end
 end
 
@@ -325,34 +419,80 @@ function love.resize(w, h)
     if J.escala then J.escala.atualizar(w, h) end
 end
 
-function love.keypressed(tecla)
-    if tecla == "f5" then recarregar() return end
-    if tecla == "f11" and J.escala then J.escala.alternar_tela_cheia() return end
-    if tecla == "f2" then estado.modo_professor = not estado.modo_professor return end
-    if tecla == "escape" then love.event.quit() return end
-    if tecla == "pageup" and estado.nivel < 10 then estado.nivel = estado.nivel + 1 iniciar() return end
-    if tecla == "pagedown" and estado.nivel > 1 then estado.nivel = estado.nivel - 1 iniciar() return end
-    if estado.erro then return end
+-- ===================================================================
+-- LOVE.KEYPRESSED: o jogador apertou uma tecla
+-- ===================================================================
 
-    if tecla == "m" then J.sons.alternar() return end
+-- Teclas que funcionam em qualquer momento. Devolve true se a tecla já foi usada.
+local function tecla_de_atalho(tecla)
+    if tecla == "f5" then
+        recarregar()
+    elseif tecla == "f11" and J.escala then
+        J.escala.alternar_tela_cheia()
+    elseif tecla == "f2" then
+        estado.modo_professor = not estado.modo_professor
+    elseif tecla == "escape" then
+        love.event.quit()
+    elseif tecla == "pageup" and estado.nivel < 10 then
+        estado.nivel = estado.nivel + 1
+        iniciar()
+    elseif tecla == "pagedown" and estado.nivel > 1 then
+        estado.nivel = estado.nivel - 1
+        iniciar()
+    else
+        return false
+    end
+    return true
+end
 
-    -- telas: Enter avança
-    local enter = tecla == "return" or tecla == "kpenter"
+-- Teclas das telas por cima do jogo (título, apresentação, pausa, fim).
+-- Devolve true se o jogo NÃO está rodando (aí as setas e o espaço não fazem nada).
+local function tecla_nas_telas(tecla)
+    local enter = (tecla == "return" or tecla == "kpenter")
     local s = estado.situacao
+
     if s == "titulo" then
         if enter then estado.situacao = "intro" end
-        return
     elseif s == "intro" then
         if enter then estado.situacao = "jogando" end
-        return
     elseif s == "vitoria" or s == "derrota" or s == "fim" then
         if enter and estado.espera <= 0 then depois_do_fim() end
-        return
     elseif s == "pausa" then
         if tecla == "p" then estado.situacao = "jogando" end
+    else
+        return false   -- situação "jogando"
+    end
+    return true
+end
+
+-- >>> FASE 3 (passo 8): espaço solta uma cápsula de anticorpos
+-- Só dá se ainda houver cápsula disponível e se o defensor estiver no piso livre.
+local function soltar_capsula()
+    local a = estado.agente
+    local tem_capsula = #estado.bombas < a.bombas
+    local no_piso = J.mapa.tipo(estado.mapa, a.c, a.l) == "piso"
+    if tem_capsula and no_piso then
+        table.insert(estado.bombas, J.bombas.nova(a.c, a.l, a.alcance))
+        J.mapa.definir(estado.mapa, a.c, a.l, "bomba")
+        J.sons.tocar("colocar")
+    end
+end
+
+function love.keypressed(tecla)
+    if tecla_de_atalho(tecla) then return end
+    if estado.erro then return end
+
+    if tecla == "m" then
+        J.sons.alternar()
         return
     end
-    if tecla == "p" then estado.situacao = "pausa" return end
+
+    if tecla_nas_telas(tecla) then return end
+
+    if tecla == "p" then
+        estado.situacao = "pausa"
+        return
+    end
 
     -- >>> FASE 2 (passo 6): mova o agente com as setas/WASD
     local dc, dl = J.agente.direcao(tecla)
@@ -360,16 +500,14 @@ function love.keypressed(tecla)
         J.agente.mover(estado.agente, dc, dl, estado.mapa)
     end
 
-    -- >>> FASE 3 (passo 8): espaço solta uma cápsula de anticorpos
     if tecla == "space" then
-        local a = estado.agente
-        if #estado.bombas < a.bombas and J.mapa.tipo(estado.mapa, a.c, a.l) == "piso" then
-            table.insert(estado.bombas, J.bombas.nova(a.c, a.l, a.alcance))
-            J.mapa.definir(estado.mapa, a.c, a.l, "bomba")
-            J.sons.tocar("colocar")
-        end
+        soltar_capsula()
     end
 end
+
+-- ===================================================================
+-- LOVE.DRAW: desenha tudo, de trás para frente (o que vem depois fica por cima)
+-- ===================================================================
 
 -- >>> FASE 3 (passo 9): mensagem no meio do mapa
 local function aviso(texto, cor)
@@ -379,6 +517,91 @@ local function aviso(texto, cor)
     love.graphics.rectangle("fill", 0, y, largura, 60)
     love.graphics.setColor(cor)
     love.graphics.printf(texto, 0, y + 22, largura, "center")
+end
+
+-- O defensor pisca enquanto está invencível: aparece num décimo de segundo, some no outro.
+local function agente_visivel()
+    local inv = estado.agente.invencivel
+    return inv <= 0 or math.floor(inv * 10) % 2 == 0
+end
+
+-- >>> FASE 3 (passo 9): mapa, cápsulas, anticorpos e inimigos
+local function desenhar_mapa_e_personagens()
+    local tam = J.config.TAM_CELULA
+    local a = estado.agente
+
+    J.mapa.desenhar(estado.mapa, tam, estado.dados.cores)   -- cada fase com a sua paleta
+
+    for _, sensor in ipairs(estado.sensores) do   -- FASE 4
+        -- o alcance do sensor só aparece quando o defensor está perto dele
+        local distancia = math.abs(a.c - sensor.c) + math.abs(a.l - sensor.l)
+        sensor:desenhar(tam, distancia <= sensor.raio + 1)
+    end
+
+    J.bombas.desenhar(estado.bombas, tam)
+    for _, x in ipairs(estado.explosoes) do
+        local progresso = 1 - x.tempo / DURACAO_EXPLOSAO   -- 0 no começo, 1 quando some
+        J.bombas.desenhar_explosao(x.c, x.l, tam, progresso)
+    end
+    J.inimigos.desenhar(estado.inimigos, tam)
+
+    -- >>> FASE 1 (passo 7): desenhe o agente
+    -- (fase 3: pisca enquanto está invencível)
+    -- (cada defensor tem o seu desenho: jogo/defensores.lua)
+    if agente_visivel() then
+        -- desenha na posição suave: uma "cópia" do agente com c/l da tela (o resto vem do agente)
+        local na_tela = setmetatable({ c = a.vc or a.c, l = a.vl or a.l }, { __index = a })
+        J.defensores.desenhar(na_tela, tam, estado.dados.defensor, love.timer.getTime())
+    end
+
+    local faltam_agressores = #estado.inimigos > 0
+    if estado.situacao == "jogando" and estado.mapa.porta.revelada and faltam_agressores and agente_na_saida() then
+        aviso("A saída só abre depois de eliminar todos os agressores.", { 1, 0.85, 0.4 })
+    end
+end
+
+-- O que o painel lateral mostra além dos textos da fase.
+local function montar_extras()
+    -- >>> FASE 3 (passo 9): contagem de inimigos por tipo no painel (pairs percorre o dicionário)
+    local partes = {}
+    for tipo, n in pairs(J.inimigos.contar_por_tipo(estado.inimigos)) do
+        table.insert(partes, tipo .. " " .. n)
+    end
+    table.sort(partes)   -- pairs não tem ordem fixa; ordenar evita que o texto fique trocando
+
+    local extras = {}
+    if #partes > 0 then
+        extras.agressores = table.concat(partes, ", ")
+    else
+        extras.agressores = "nenhum"
+    end
+
+    -- >>> FASE 4 (passo 8): monitor do paciente com a telemetria dos sensores
+    if estado.dados.iot then
+        extras.monitor = function(x, y, largura)
+            return J.painel.desenhar(estado.monitor, x, y, largura, estado.broker.publicadas)
+        end
+    end
+    return extras
+end
+
+-- A tela que fica por cima de tudo (jogo/telas.lua), conforme a situação.
+local function desenhar_tela_atual()
+    local t = love.timer.getTime()   -- usado para as animações (o "Enter" piscando)
+    local s = estado.situacao
+    if s == "titulo" then
+        J.telas.titulo(t)
+    elseif s == "intro" then
+        J.telas.intro(estado.dados, estado.nivel, t)
+    elseif s == "pausa" then
+        J.telas.pausa(t)
+    elseif s == "vitoria" then
+        J.telas.vitoria(estado.dados, estado.placar, t)
+    elseif s == "derrota" then
+        J.telas.derrota(estado.motivo, t)
+    elseif s == "fim" then
+        J.telas.fim(estado.pontos, t)
+    end
 end
 
 function love.draw()
@@ -394,69 +617,20 @@ function love.draw()
         return
     end
 
-    local tam = J.config.TAM_CELULA
+    -- o mapa começa abaixo da faixa do topo: push guarda a posição, translate desce, pop volta
     love.graphics.push()
-    love.graphics.translate(0, J.ui.TOPO)   -- o mapa começa abaixo da faixa do topo
-
-    -- >>> FASE 3 (passo 9): mapa, cápsulas, anticorpos e inimigos
-    J.mapa.desenhar(estado.mapa, tam, estado.dados.cores)   -- cada fase com a sua paleta
-    for _, sensor in ipairs(estado.sensores) do   -- FASE 4
-        local a = estado.agente
-        sensor:desenhar(tam, math.abs(a.c - sensor.c) + math.abs(a.l - sensor.l) <= sensor.raio + 1)
-    end
-    J.bombas.desenhar(estado.bombas, tam)
-    for _, x in ipairs(estado.explosoes) do
-        J.bombas.desenhar_explosao(x.c, x.l, tam, 1 - x.tempo / DURACAO_EXPLOSAO)
-    end
-    J.inimigos.desenhar(estado.inimigos, tam)
-
-    -- >>> FASE 1 (passo 7): desenhe o agente
-    -- (fase 3: pisca enquanto está invencível)
-    -- (cada defensor tem o seu desenho: jogo/defensores.lua)
-    if estado.agente.invencivel <= 0 or math.floor(estado.agente.invencivel * 10) % 2 == 0 then
-        -- desenha na posição suave: uma "cópia" do agente com c/l visuais (o resto vem do agente)
-        local a = estado.agente
-        local na_tela = setmetatable({ c = a.vc or a.c, l = a.vl or a.l }, { __index = a })
-        J.defensores.desenhar(na_tela, tam, estado.dados.defensor, love.timer.getTime())
-    end
-
-    if estado.situacao == "jogando" and estado.mapa.porta.revelada and #estado.inimigos > 0
-        and estado.agente.c == estado.mapa.porta.c and estado.agente.l == estado.mapa.porta.l then
-        aviso("A saída só abre depois de eliminar todos os agressores.", { 1, 0.85, 0.4 })
-    end
-
+    love.graphics.translate(0, J.ui.TOPO)
+    desenhar_mapa_e_personagens()
     love.graphics.pop()
 
-    -- >>> FASE 3 (passo 9): contagem de inimigos por tipo no painel (pairs percorre o dicionário)
-    local partes = {}
-    for tipo, n in pairs(J.inimigos.contar_por_tipo(estado.inimigos)) do
-        table.insert(partes, tipo .. " " .. n)
-    end
-    table.sort(partes)
-
-    local extras = { agressores = #partes > 0 and table.concat(partes, ", ") or "nenhum" }
-    -- >>> FASE 4 (passo 8): monitor do paciente com a telemetria dos sensores
-    if estado.dados.iot then
-        extras.monitor = function(x, y, largura)
-            return J.painel.desenhar(estado.monitor, x, y, largura, estado.broker.publicadas)
-        end
-    end
-
     J.ui.topo(estado)
-    J.ui.painel_lateral(estado, extras)
+    J.ui.painel_lateral(estado, montar_extras())
 
-    -- Telas por cima de tudo (jogo/telas.lua). A fonte é guardada e devolvida no fim.
+    -- as telas trocam a fonte; guardo a de antes e devolvo no fim
     local fonte_anterior = love.graphics.getFont()
-    local t = love.timer.getTime()
-    local s = estado.situacao
-    if s == "titulo" then J.telas.titulo(t)
-    elseif s == "intro" then J.telas.intro(estado.dados, estado.nivel, t)
-    elseif s == "pausa" then J.telas.pausa(t)
-    elseif s == "vitoria" then J.telas.vitoria(estado.dados, estado.placar, t)
-    elseif s == "derrota" then J.telas.derrota(estado.motivo, t)
-    elseif s == "fim" then J.telas.fim(estado.pontos, t)
-    end
+    desenhar_tela_atual()
     love.graphics.setFont(fonte_anterior)
+
     if not J.sons.ligado then
         love.graphics.setColor(1, 1, 1, 0.6)
         love.graphics.print("som desligado (M)", J.ui.LARGURA - 130, 8)
