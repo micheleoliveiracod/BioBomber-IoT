@@ -24,6 +24,10 @@ inimigos.MAX_BROTOS = 2
 -- Quem persegue o defensor em vez de andar ao acaso (fase 4).
 inimigos.PERSEGUIDORES = { influenza = true }
 
+-- Quem tem cápsula só é atingido no INSTANTE da explosão: o fogo que fica na tela não passa
+-- pela cápsula. Por isso a encapsulada precisa de duas explosões diretas (fase 2).
+inimigos.RESISTE_AO_FOGO = { encapsulada = true, superbacteria = true }
+
 -- TODO 3.9 — Cria um inimigo do tipo dado na célula (c, l).
 -- Fase 4: agora quem cria é o construtor da classe (Inimigo.novo).
 function inimigos.novo(tipo, c, l)
@@ -81,20 +85,46 @@ end
 -- Para quando já nasceram MAX_BROTOS. Devolve quantos brotos nasceram.
 -- "evitar" (opcional) é o defensor: o broto não nasce na casa dele nem encostado nele
 -- (distância de pelo menos 2 passos), para não tirar uma vida sem dar chance de reagir.
+-- Se os vizinhos estiverem bloqueados (levedura presa num beco), o broto pode nascer DUAS
+-- casas adiante, em linha reta, desde que a casa do meio seja de andar.
 function inimigos.brotar(lista, mae, m, evitar)
-    local nasceram = 0
-    for _, d in ipairs(bombas.DIRECOES) do
-        if nasceram >= inimigos.MAX_BROTOS then break end
-        local c, l = mae.c + d.dc, mae.l + d.dl
+    -- a célula (c, l) serve para um broto nascer?
+    local function serve(c, l)
         local longe = not evitar or math.abs(c - evitar.c) + math.abs(l - evitar.l) >= 2
-        if longe and colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
-            local broto = inimigos.novo("broto", c, l)
+        return longe and colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l)
+    end
+
+    -- candidatos: primeiro os 4 vizinhos, depois as casas a 2 passos (na mesma ordem)
+    local candidatos = {}
+    for _, d in ipairs(bombas.DIRECOES) do
+        table.insert(candidatos, { c = mae.c + d.dc, l = mae.l + d.dl })
+    end
+    for _, d in ipairs(bombas.DIRECOES) do
+        local meio_livre = colisao.pode_andar(mapa.tipo(m, mae.c + d.dc, mae.l + d.dl))
+        if meio_livre then
+            table.insert(candidatos, { c = mae.c + 2 * d.dc, l = mae.l + 2 * d.dl })
+        end
+    end
+
+    local nasceram = 0
+    for _, p in ipairs(candidatos) do
+        if nasceram >= inimigos.MAX_BROTOS then break end
+        if serve(p.c, p.l) then
+            local broto = inimigos.novo("broto", p.c, p.l)
             broto.vc, broto.vl = mae.c, mae.l   -- na tela, o broto "sai" de dentro da mãe
             table.insert(lista, broto)
             nasceram = nasceram + 1
         end
     end
     return nasceram
+end
+
+-- O broto sai de dentro da mãe protegido: o fogo que já está na tela não atinge ele.
+-- (marca o broto como "já atingido" por todas as chamas atuais; uma explosão nova atinge)
+function inimigos.proteger_das_chamas(e, chamas)
+    for _, chama in ipairs(chamas) do
+        chama.golpe[e] = true
+    end
 end
 
 -- TODO 3.14 — Movimento aleatório (é assim que bactérias e leveduras "andam" no tecido).
@@ -147,10 +177,12 @@ end
 -- Quem estiver numa chama e ainda não levou aquele golpe perde vida (Inimigo:levar_explosao).
 -- Assim o inimigo que ENTRA na chama depois da explosão também é atingido, como o defensor,
 -- e a encapsulada não perde duas vidas só por atravessar duas células da mesma explosão.
+-- "chama.nova" é true só no instante da explosão; quem RESISTE_AO_FOGO só é atingido nela.
 function inimigos.atingir_por_chamas(lista, chamas)
     for _, e in ipairs(lista) do
         for _, chama in ipairs(chamas) do
-            if e.c == chama.c and e.l == chama.l and not chama.golpe[e] then
+            local protegido_pela_capsula = inimigos.RESISTE_AO_FOGO[e.tipo] and not chama.nova
+            if e.c == chama.c and e.l == chama.l and not chama.golpe[e] and not protegido_pela_capsula then
                 chama.golpe[e] = true
                 e:levar_explosao()
             end

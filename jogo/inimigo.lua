@@ -30,7 +30,7 @@ Inimigo.VIDA = {
 -- Segundos entre um passo e outro. Quanto menor, mais rápido o inimigo anda.
 Inimigo.INTERVALO = {
     bacteria = 0.6,       -- era 0.7
-    encapsulada = 0.9,
+    encapsulada = 0.8,    -- era 0.9
     levedura = 1.2,
     broto = 1.0,       -- fase 3: era 0.8, rápido demais para encurralar no fim da fase
     influenza = 0.7,      -- era 0.85: a gripe persegue mais depressa
