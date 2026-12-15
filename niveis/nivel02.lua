@@ -18,22 +18,22 @@ return {
     ameaca = "Bactéria encapsulada",
     descricao = "A cápsula de açúcar esconde a bactéria das defesas: precisa de DUAS explosões. As bactérias comuns continuam por aí.",
     imunologia = "Algumas bactérias têm cápsula. Anticorpos marcam a cápsula (opsonização) para o fagócito conseguir destruí-las.",
-    tempo = 180,
+    tempo = 150,          -- 2 min e 30 s (eram 180 s)
     iot = false,
     -- Sem "cores": esta fase usa a paleta padrão do config.lua (vaso sanguíneo).
     mapa = {
         "###############",
         "#P...%%..b....#",
         "#.#.#%#%#.#.#.#",
-        "#...%...%.....#",
+        "#...%...%..e..#",
         "#.#%#.#%#.#.#.#",
         "#%..%..%...e..#",
         "#.#%#.#.#.#.#.#",
         "#.%%.e....%.%E#",
         "#%#.#.#.#.#%#.#",
-        "#%.%.%%.%%%...#",
+        "#%.%.%%.%%%.b.#",
         "#%#.#.#.#.#.#%#",
-        "#...%%.e......#",
+        "#...%%.e....b.#",
         "###############",
     },
 }

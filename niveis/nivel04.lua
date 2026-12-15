@@ -16,9 +16,9 @@ return {
     regiao = "pulmao",        -- usado nos tópicos IoT: biobomber/pulmao/...
     defensor = "Macrófago",
     ameaca = "Vírus influenza",
-    descricao = "O vírus da gripe chegou aos alvéolos e vai atrás do macrófago. Nanossensores no tecido medem a carga viral e enviam tudo para o monitor do paciente.",
+    descricao = "O vírus da gripe chegou aos alvéolos, vai atrás do macrófago e se multiplica dentro das células do pulmão: cada vírus deixado para trás vira mais vírus. Nanossensores medem a carga viral e enviam tudo para o monitor do paciente.",
     imunologia = "O vírus usa a maquinaria da célula para se multiplicar. A célula infectada libera interferon, que deixa as vizinhas em estado antiviral.",
-    tempo = 180,
+    tempo = 150,          -- 2 min e 30 s (eram 180 s)
     iot = true,
     -- Paleta da fase (mapa.desenhar): alvéolos pulmonares
     cores = {
@@ -32,13 +32,13 @@ return {
         "#.#.#%#.#%#.#.#",
         "#..%..S..%..i.#",
         "#%#.#.#%#.#%#.#",
-        "#..%.%...%.%..#",
+        "#..%.%.i.%.%..#",
         "#.#%#.#S#.#.#%#",
         "#i.%...%...%..#",
         "#.#.#%#.#%#.#.#",
         "#..%..%.%..S..#",
         "#%#.#.#%#.#.#%#",
-        "#..%...%..E%i.#",
+        "#..%i..%..E%i.#",
         "###############",
     },
 }

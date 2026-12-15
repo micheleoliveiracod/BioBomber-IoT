@@ -149,7 +149,7 @@ return {
     { "correção · chamas atingem quem entra nelas", function(t)
         local inimigos = require("jogo.inimigos")
         local golpe = {}   -- uma explosão: todas as células dela dividem o mesmo "golpe"
-        local chamas = { { c = 3, l = 2, golpe = golpe }, { c = 4, l = 2, golpe = golpe } }
+        local chamas = { { c = 3, l = 2, golpe = golpe, nova = true }, { c = 4, l = 2, golpe = golpe, nova = true } }
         local broto = inimigos.novo("broto", 5, 2)
         local capsulada = inimigos.novo("encapsulada", 3, 2)
         local lista = { broto, capsulada }
@@ -166,7 +166,7 @@ return {
         inimigos.atingir_por_chamas(lista, chamas)
         t.igual(capsulada.vida, 1, "a mesma explosão não atinge duas vezes")
 
-        local nova = { { c = 4, l = 2, golpe = {} } } -- outra explosão
+        local nova = { { c = 4, l = 2, golpe = {}, nova = true } } -- outra explosão
         inimigos.atingir_por_chamas(lista, nova)
         t.igual(capsulada.vida, 0, "uma explosão nova atinge de novo")
     end },
@@ -183,4 +183,39 @@ return {
             t.verdadeiro(dist >= 2, string.format("broto em (%d, %d) colado no defensor", b.c, b.l))
         end
     end },
+    -- Ajustes de dificuldade (feature/dificuldade-progressiva)
+    { "dificuldade · broto nasce protegido do fogo que já estava na tela", function(t)
+        local inimigos = require("jogo.inimigos")
+        local golpe = {}
+        local chamas = { { c = 3, l = 2, golpe = golpe }, { c = 4, l = 2, golpe = golpe } }
+        local broto = inimigos.novo("broto", 4, 2)
+        inimigos.proteger_das_chamas(broto, chamas)
+        inimigos.atingir_por_chamas({ broto }, chamas)
+        t.igual(broto.vida, 1, "o fogo da explosão que matou a mãe não atinge o broto")
+        inimigos.atingir_por_chamas({ broto }, { { c = 4, l = 2, golpe = {} } })
+        t.igual(broto.vida, 0, "uma explosão nova atinge")
+    end },
+    { "dificuldade · levedura presa ainda deixa broto mais longe", function(t)
+        local mapa = require("jogo.mapa")
+        local inimigos = require("jogo.inimigos")
+        -- levedura em (2, 2), num beco: só o vizinho de baixo (2, 3) é piso, e ele está ocupado
+        local m = mapa.carregar({ "#####", "#.###", "#...#", "#.###", "#####" })
+        local lista = { inimigos.novo("bacteria", 2, 3) }
+        local n = inimigos.brotar(lista, inimigos.novo("levedura", 2, 2), m)
+        t.igual(n, 1, "nasce um broto duas casas abaixo")
+        t.igual(lista[2].c, 2); t.igual(lista[2].l, 4)
+    end },
+    { "dificuldade · a cápsula protege do fogo que fica na tela", function(t)
+        local inimigos = require("jogo.inimigos")
+        local golpe = {}
+        local e = inimigos.novo("encapsulada", 5, 2)
+        local b = inimigos.novo("bacteria", 5, 3)
+        local fogo = { { c = 5, l = 2, golpe = {} }, { c = 5, l = 3, golpe = {} } }   -- fogo antigo (nova = nil)
+        inimigos.atingir_por_chamas({ e, b }, fogo)
+        t.igual(e.vida, 2, "a encapsulada atravessa o fogo que ficou")
+        t.igual(b.vida, 0, "a bactéria comum morre no fogo")
+        inimigos.atingir_por_chamas({ e }, { { c = 5, l = 2, golpe = golpe, nova = true } })
+        t.igual(e.vida, 1, "a explosão direta quebra a cápsula")
+    end },
 }
+

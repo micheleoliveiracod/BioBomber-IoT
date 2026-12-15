@@ -3,17 +3,20 @@
 -- ganham aqui um desenho que lembra a célula de verdade, para o aluno reconhecer cada uma.
 
 local agente = require("jogo.agente")
+local conversoes = require("jogo.conversoes")
 
 local defensores = {}
 
 local function centro(a, tam)
-    return (a.c - 1) * tam + tam / 2, (a.l - 1) * tam + tam / 2
+    return conversoes.centro_da_celula(a.c, a.l, tam)
 end
 
 -- Macrófago: célula grande e irregular, com pseudópodes (os "braços" que englobam o
 -- patógeno) e um núcleo redondo. O corpo "respira" devagar.
 local function macrofago(a, tam, t)
     local x, y = centro(a, tam)
+    -- O contorno é um polígono de 12 pontos em volta do centro (um a cada 30 graus).
+    -- O raio de cada ponto muda com math.sin do tempo, e a célula parece se mexer.
     local pontos = {}
     for k = 0, 11 do
         local ang = k * math.pi / 6
