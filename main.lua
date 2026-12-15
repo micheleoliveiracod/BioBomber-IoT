@@ -147,7 +147,11 @@ local function aplicar_chamas()
         estado.eliminados = estado.eliminados + 1
         J.sons.tocar("eliminar")
         if morto.tipo == "levedura" then
+            local antes = #estado.inimigos
             J.inimigos.brotar(estado.inimigos, morto, estado.mapa, estado.agente)
+            for i = antes + 1, #estado.inimigos do   -- os brotos novos ficam no fim da lista
+                J.inimigos.proteger_das_chamas(estado.inimigos[i], estado.explosoes)
+            end
         end
     end
 end
@@ -160,7 +164,7 @@ local function explodir(b)
 
     local golpe = {}   -- quem esta explosão já atingiu (dividido por todas as células dela)
     for _, p in ipairs(J.bombas.celulas_explosao(m, b)) do
-        table.insert(estado.explosoes, { c = p.c, l = p.l, tempo = DURACAO_EXPLOSAO, golpe = golpe })
+        table.insert(estado.explosoes, { c = p.c, l = p.l, tempo = DURACAO_EXPLOSAO, golpe = golpe, nova = true })
 
         -- o biofilme é destruído; se a saída estava embaixo dele, ela aparece
         if J.mapa.tipo(m, p.c, p.l) == "biofilme" then
@@ -271,6 +275,7 @@ function love.update(dt)
 
     -- (fase 4: o defensor vira o alvo de quem persegue, como a influenza)
     J.inimigos.atualizar(estado.inimigos, dt, estado.mapa, a)
+    J.inimigos.replicar(estado.inimigos, dt, estado.mapa, a)   -- fase 4: o vírus se multiplica
 
     -- >>> FASE 4 (passo 7): amostragem. A cada AMOSTRAGEM segundos cada sensor mede e publica.
     estado.relogio_amostra = estado.relogio_amostra + dt
@@ -287,6 +292,7 @@ function love.update(dt)
     end
     for i = #estado.explosoes, 1, -1 do
         local x = estado.explosoes[i]
+        x.nova = false   -- passou o instante da explosão: daqui em diante é o fogo que fica
         x.tempo = x.tempo - dt
         if x.tempo <= 0 then table.remove(estado.explosoes, i) end
     end

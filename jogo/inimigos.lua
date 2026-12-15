@@ -24,6 +24,15 @@ inimigos.MAX_BROTOS = 2
 -- Quem persegue o defensor em vez de andar ao acaso (fase 4).
 inimigos.PERSEGUIDORES = { influenza = true }
 
+-- Quem tem cápsula só é atingido no INSTANTE da explosão: o fogo que fica na tela não passa
+-- pela cápsula. Por isso a encapsulada precisa de duas explosões diretas (fase 2).
+inimigos.RESISTE_AO_FOGO = { encapsulada = true, superbacteria = true }
+
+-- Replicação viral (fase 4): a cada REPLICACAO segundos, um vírus encostado no tecido
+-- infecta uma célula e ela libera um vírus novo. MAX_REPLICAS limita quantos podem existir.
+inimigos.REPLICACAO = { influenza = 10 }
+inimigos.MAX_REPLICAS = 8
+
 -- TODO 3.9 — Cria um inimigo do tipo dado na célula (c, l).
 -- Fase 4: agora quem cria é o construtor da classe (Inimigo.novo).
 function inimigos.novo(tipo, c, l)
@@ -81,20 +90,46 @@ end
 -- Para quando já nasceram MAX_BROTOS. Devolve quantos brotos nasceram.
 -- "evitar" (opcional) é o defensor: o broto não nasce na casa dele nem encostado nele
 -- (distância de pelo menos 2 passos), para não tirar uma vida sem dar chance de reagir.
+-- Se os vizinhos estiverem bloqueados (levedura presa num beco), o broto pode nascer DUAS
+-- casas adiante, em linha reta, desde que a casa do meio seja de andar.
 function inimigos.brotar(lista, mae, m, evitar)
-    local nasceram = 0
-    for _, d in ipairs(bombas.DIRECOES) do
-        if nasceram >= inimigos.MAX_BROTOS then break end
-        local c, l = mae.c + d.dc, mae.l + d.dl
+    -- a célula (c, l) serve para um broto nascer?
+    local function serve(c, l)
         local longe = not evitar or math.abs(c - evitar.c) + math.abs(l - evitar.l) >= 2
-        if longe and colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l) then
-            local broto = inimigos.novo("broto", c, l)
+        return longe and colisao.pode_andar(mapa.tipo(m, c, l)) and not inimigos.em(lista, c, l)
+    end
+
+    -- candidatos: primeiro os 4 vizinhos, depois as casas a 2 passos (na mesma ordem)
+    local candidatos = {}
+    for _, d in ipairs(bombas.DIRECOES) do
+        table.insert(candidatos, { c = mae.c + d.dc, l = mae.l + d.dl })
+    end
+    for _, d in ipairs(bombas.DIRECOES) do
+        local meio_livre = colisao.pode_andar(mapa.tipo(m, mae.c + d.dc, mae.l + d.dl))
+        if meio_livre then
+            table.insert(candidatos, { c = mae.c + 2 * d.dc, l = mae.l + 2 * d.dl })
+        end
+    end
+
+    local nasceram = 0
+    for _, p in ipairs(candidatos) do
+        if nasceram >= inimigos.MAX_BROTOS then break end
+        if serve(p.c, p.l) then
+            local broto = inimigos.novo("broto", p.c, p.l)
             broto.vc, broto.vl = mae.c, mae.l   -- na tela, o broto "sai" de dentro da mãe
             table.insert(lista, broto)
             nasceram = nasceram + 1
         end
     end
     return nasceram
+end
+
+-- O broto sai de dentro da mãe protegido: o fogo que já está na tela não atinge ele.
+-- (marca o broto como "já atingido" por todas as chamas atuais; uma explosão nova atinge)
+function inimigos.proteger_das_chamas(e, chamas)
+    for _, chama in ipairs(chamas) do
+        chama.golpe[e] = true
+    end
 end
 
 -- TODO 3.14 — Movimento aleatório (é assim que bactérias e leveduras "andam" no tecido).
@@ -125,6 +160,78 @@ local function passo_aleatorio(e, lista, m)
     end
 end
 
+-- Busca em largura (fase 4): qual o primeiro passo do caminho mais curto de "origem" até "alvo"?
+-- Funciona como uma mancha de tinta que se espalha pelo piso, uma casa de cada vez:
+--   1. a fila começa com os vizinhos livres da origem, cada um lembrando a direção do 1º passo;
+--   2. tira o primeiro da fila; se chegou no alvo, devolve a direção do 1º passo;
+--   3. senão, põe no fim da fila os vizinhos dele que ainda não foram visitados.
+-- Como a fila anda por "ondas" (1 passo, depois 2, depois 3...), o primeiro a chegar é o mais curto.
+-- Sem caminho (alvo cercado por parede ou biofilme), devolve nil.
+-- "ocupado" (opcional) só vale para o primeiro passo: não dá para entrar onde já tem alguém.
+function inimigos.proximo_passo(m, origem, alvo, ocupado)
+    local function chave(c, l) return l * 1000 + c end   -- um número diferente para cada célula
+    local visitado = { [chave(origem.c, origem.l)] = true }
+    local fila = {}
+
+    for _, d in ipairs(bombas.DIRECOES) do
+        local c, l = origem.c + d.dc, origem.l + d.dl
+        if colisao.pode_andar(mapa.tipo(m, c, l)) and not (ocupado and ocupado(c, l)) then
+            visitado[chave(c, l)] = true
+            table.insert(fila, { c = c, l = l, primeiro = d })
+        end
+    end
+
+    local i = 1
+    while i <= #fila do
+        local p = fila[i]
+        i = i + 1
+        if p.c == alvo.c and p.l == alvo.l then
+            return p.primeiro
+        end
+        for _, d in ipairs(bombas.DIRECOES) do
+            local c, l = p.c + d.dc, p.l + d.dl
+            if not visitado[chave(c, l)] and colisao.pode_andar(mapa.tipo(m, c, l)) then
+                visitado[chave(c, l)] = true
+                table.insert(fila, { c = c, l = l, primeiro = p.primeiro })
+            end
+        end
+    end
+    return nil
+end
+
+-- Replicação: cada vírus conta o tempo; quando passa de REPLICACAO segundos e ele está encostado
+-- numa parede de tecido (a célula que ele infecta), nasce um vírus novo numa casa livre ao lado.
+-- "evitar" (opcional) é o defensor: o vírus novo não nasce colado nele.
+function inimigos.replicar(lista, dt, m, evitar)
+    local total = #lista
+    for i = 1, total do                       -- só os que já existiam: os novos esperam a vez
+        local e = lista[i]
+        local intervalo = inimigos.REPLICACAO[e.tipo]
+        if intervalo then
+            e.relogio_replicacao = (e.relogio_replicacao or 0) + dt
+            if e.relogio_replicacao >= intervalo and #lista < inimigos.MAX_REPLICAS then
+                e.relogio_replicacao = 0
+                local encostado_no_tecido, livre = false, nil
+                for _, d in ipairs(bombas.DIRECOES) do
+                    local c, l = e.c + d.dc, e.l + d.dl
+                    local tipo = mapa.tipo(m, c, l)
+                    local longe = not evitar or math.abs(c - evitar.c) + math.abs(l - evitar.l) >= 2
+                    if tipo == "parede" then
+                        encostado_no_tecido = true
+                    elseif not livre and longe and colisao.pode_andar(tipo) and not inimigos.em(lista, c, l) then
+                        livre = { c = c, l = l }
+                    end
+                end
+                if encostado_no_tecido and livre then
+                    local novo = inimigos.novo(e.tipo, livre.c, livre.l)
+                    novo.vc, novo.vl = e.c, e.l     -- na tela, sai de perto de quem o gerou
+                    table.insert(lista, novo)
+                end
+            end
+        end
+    end
+end
+
 -- Fase 4: "alvo" (opcional) é o defensor. Os PERSEGUIDORES vão atrás dele com Inimigo:perseguir;
 -- de vez em quando (15%) dão um passo ao acaso, para não ficarem presos atrás de uma parede.
 function inimigos.atualizar(lista, dt, m, alvo)
@@ -134,7 +241,13 @@ function inimigos.atualizar(lista, dt, m, alvo)
         if e.espera <= 0 then
             e.espera = inimigos.INTERVALO[e.tipo] or 0.8
             if alvo and inimigos.PERSEGUIDORES[e.tipo] and math.random() < 0.85 then
-                e:perseguir(alvo.c, alvo.l, m, ocupado)
+                -- segue o caminho mais curto; sem caminho, tenta chegar perto (Inimigo:perseguir)
+                local d = inimigos.proximo_passo(m, e, alvo, ocupado)
+                if d then
+                    e.c, e.l, e.dir = e.c + d.dc, e.l + d.dl, d
+                else
+                    e:perseguir(alvo.c, alvo.l, m, ocupado)
+                end
             else
                 passo_aleatorio(e, lista, m)
             end
@@ -147,10 +260,12 @@ end
 -- Quem estiver numa chama e ainda não levou aquele golpe perde vida (Inimigo:levar_explosao).
 -- Assim o inimigo que ENTRA na chama depois da explosão também é atingido, como o defensor,
 -- e a encapsulada não perde duas vidas só por atravessar duas células da mesma explosão.
+-- "chama.nova" é true só no instante da explosão; quem RESISTE_AO_FOGO só é atingido nela.
 function inimigos.atingir_por_chamas(lista, chamas)
     for _, e in ipairs(lista) do
         for _, chama in ipairs(chamas) do
-            if e.c == chama.c and e.l == chama.l and not chama.golpe[e] then
+            local protegido_pela_capsula = inimigos.RESISTE_AO_FOGO[e.tipo] and not chama.nova
+            if e.c == chama.c and e.l == chama.l and not chama.golpe[e] and not protegido_pela_capsula then
                 chama.golpe[e] = true
                 e:levar_explosao()
             end

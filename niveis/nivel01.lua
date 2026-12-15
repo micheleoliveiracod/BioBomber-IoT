@@ -18,7 +18,7 @@ return {
     ameaca = "Bactéria",
     descricao = "Bactérias entraram por um corte. Elas andam ao acaso e morrem com uma explosão de anticorpos. Elimine todas e ache a saída escondida no biofilme.",
     imunologia = "Imunidade inata: o neutrófilo é a primeira célula de defesa a chegar numa infecção e destrói bactérias.",
-    tempo = 180,
+    tempo = 150,          -- 2 min e 30 s (eram 180 s)
     iot = false,
     -- Paleta da fase (mapa.desenhar): ferida na pele
     cores = {
@@ -34,11 +34,11 @@ return {
         "#.#.#%#.#.#.#%#",
         "#.%..%.b.%%..%#",
         "#.#.#%#.#.#.#.#",
-        "#.%%.%.%..%%..#",
+        "#.%%.%.%..%%b.#",
         "#%#.#.#.#%#%#%#",
         "#..%.b..%.%E%.#",
         "#.#%#.#.#.#.#.#",
-        "#%.%......%%..#",
+        "#%.%...b..%%..#",
         "###############",
     },
 }
