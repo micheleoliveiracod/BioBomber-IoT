@@ -10,6 +10,7 @@ local mapa = require("jogo.mapa")
 local colisao = require("jogo.colisao")
 local bombas = require("jogo.bombas")
 local Inimigo = require("jogo.inimigo")   -- fase 4: a classe Inimigo
+local conversoes = require("jogo.conversoes")
 
 local inimigos = {}
 
@@ -133,11 +134,13 @@ function inimigos.proteger_das_chamas(e, chamas)
 end
 
 -- TODO 3.14 — Movimento aleatório (é assim que bactérias e leveduras "andam" no tecido).
--- Cada inimigo desconta dt da sua espera. Quando ela acaba, ele dá um passo:
---   - continua na direção em que estava, se der (e às vezes vira, para não ficar previsível);
---   - se não der, sorteia uma das direções livres (math.random).
--- "livre" é: dá para andar e não tem outro inimigo lá.
+-- Um passo tem três partes:
+--   1. descobrir quais das 4 direções estão livres (dá para andar e não tem outro inimigo lá);
+--   2. na maioria das vezes (75%), seguir em frente, se a frente estiver livre;
+--   3. senão, sortear uma das direções livres (math.random).
+-- Cercado por todos os lados, o inimigo fica parado.
 local function passo_aleatorio(e, lista, m)
+    -- 1. direções livres
     local livres = {}
     for _, d in ipairs(bombas.DIRECOES) do
         local c, l = e.c + d.dc, e.l + d.dl
@@ -145,19 +148,22 @@ local function passo_aleatorio(e, lista, m)
             table.insert(livres, d)
         end
     end
+    if #livres == 0 then return end
 
-    local continuar = false
+    -- 2. seguir em frente? (math.random() sorteia um número entre 0 e 1)
+    local seguir_em_frente = false
     if e.dir and math.random() < 0.75 then
         for _, d in ipairs(livres) do
-            if d == e.dir then continuar = true end
+            if d == e.dir then seguir_em_frente = true end
         end
     end
-    if not continuar and #livres > 0 then
+
+    -- 3. senão, sorteia uma direção livre (math.random(n) sorteia um inteiro de 1 a n)
+    if not seguir_em_frente then
         e.dir = livres[math.random(#livres)]
     end
-    if (continuar or #livres > 0) and e.dir then
-        e.c, e.l = e.c + e.dir.dc, e.l + e.dir.dl
-    end
+    e.c = e.c + e.dir.dc
+    e.l = e.l + e.dir.dl
 end
 
 -- Busca em largura (fase 4): qual o primeiro passo do caminho mais curto de "origem" até "alvo"?
@@ -234,13 +240,17 @@ end
 
 -- Fase 4: "alvo" (opcional) é o defensor. Os PERSEGUIDORES vão atrás dele com Inimigo:perseguir;
 -- de vez em quando (15%) dão um passo ao acaso, para não ficarem presos atrás de uma parede.
+-- Cada inimigo desconta dt da sua "espera". Quando ela chega a 0, ele dá um passo e a espera
+-- recomeça (INTERVALO do tipo). É assim que cada tipo anda numa velocidade diferente.
 function inimigos.atualizar(lista, dt, m, alvo)
+    -- função "ocupado" entregue ao perseguir: responde se já tem inimigo na célula
     local function ocupado(c, l) return inimigos.em(lista, c, l) ~= nil end
     for _, e in ipairs(lista) do
         e.espera = e.espera - dt
         if e.espera <= 0 then
             e.espera = inimigos.INTERVALO[e.tipo] or 0.8
-            if alvo and inimigos.PERSEGUIDORES[e.tipo] and math.random() < 0.85 then
+            local persegue = alvo and inimigos.PERSEGUIDORES[e.tipo]
+            if persegue and math.random() < 0.85 then
                 -- segue o caminho mais curto; sem caminho, tenta chegar perto (Inimigo:perseguir)
                 local d = inimigos.proximo_passo(m, e, alvo, ocupado)
                 if d then
@@ -284,7 +294,9 @@ function inimigos.remover_mortos(lista)
     return mortos
 end
 
--- Desenho de cada tipo, só com formas geométricas.
+-- Desenho de cada tipo, só com formas geométricas (retângulos, círculos, elipses e linhas).
+-- Os tamanhos são frações de "tam" (o tamanho da célula): tam * 0.3 é 30% da célula.
+-- Assim o desenho cresce ou diminui junto com a célula.
 local function desenhar_bacteria(x, y, tam, cor)
     love.graphics.setColor(cor)
     love.graphics.rectangle("fill", x - tam * 0.3, y - tam * 0.14, tam * 0.6, tam * 0.28, tam * 0.14)
@@ -296,7 +308,7 @@ end
 function inimigos.desenhar(lista, tam)
     for _, e in ipairs(lista) do
         -- vc/vl é a posição "visual" (desliza até c/l); sem ela, usa a própria célula
-        local x, y = ((e.vc or e.c) - 1) * tam + tam / 2, ((e.vl or e.l) - 1) * tam + tam / 2
+        local x, y = conversoes.centro_da_celula(e.vc or e.c, e.vl or e.l, tam)
         if e.tipo == "bacteria" then
             desenhar_bacteria(x, y, tam, { 0.55, 0.85, 0.30 })
         elseif e.tipo == "encapsulada" then
@@ -319,6 +331,8 @@ function inimigos.desenhar(lista, tam)
             love.graphics.circle("line", x, y, tam * 0.15)
         elseif e.tipo == "influenza" then
             -- vírion esférico com espículas (hemaglutinina e neuraminidase)
+            -- 10 espículas em volta: cada uma girada 1/10 de volta (math.pi / 5 = 36 graus).
+            -- cos e sin do ângulo dizem para onde apontar (cos = para o lado, sin = para baixo).
             love.graphics.setColor(0.95, 0.45, 0.55)
             for k = 0, 9 do
                 local ang = k * math.pi / 5
