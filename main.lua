@@ -275,6 +275,7 @@ function love.update(dt)
 
     -- (fase 4: o defensor vira o alvo de quem persegue, como a influenza)
     J.inimigos.atualizar(estado.inimigos, dt, estado.mapa, a)
+    J.inimigos.replicar(estado.inimigos, dt, estado.mapa, a)   -- fase 4: o vírus se multiplica
 
     -- >>> FASE 4 (passo 7): amostragem. A cada AMOSTRAGEM segundos cada sensor mede e publica.
     estado.relogio_amostra = estado.relogio_amostra + dt
