@@ -71,16 +71,22 @@ function painel.desenhar(p, x, y, largura, mensagens)
         if alerta then love.graphics.setColor(1, 0.45, 0.4) else love.graphics.setColor(0.4, 1, 0.65) end
         love.graphics.print(string.format("%s  carga %d%s", leitura.id, leitura.valor, alerta and "  ALERTA" or ""), x + 8, ly + 6)
 
-        -- gráfico do histórico (estilo eletrocardiograma), à direita
-        local gx, gw, gh = x + largura - 128, 120, altura_linha - 8
+        -- gráfico do histórico (estilo eletrocardiograma), à direita.
+        -- Cada leitura vira um ponto; uma linha liga cada ponto ao anterior.
+        --   x: a leitura k fica k "degraus" para a direita (o gráfico tem MAX_HISTORICO degraus);
+        --   y: quanto maior a carga, mais alto o ponto. Na tela o y cresce para BAIXO,
+        --      por isso a conta é "fundo do gráfico - altura da carga".
+        local gx, gw, gh = x + largura - 128, 120, altura_linha - 8   -- posição, largura e altura
         local h = leitura.historico
-        local escala = math.max(painel.ALERTA + 1, 1)
+        local teto = painel.ALERTA + 1          -- cargas acima disso ficam no topo do gráfico
+        local degrau = gw / (painel.MAX_HISTORICO - 1)
+        local function altura_do_ponto(carga)
+            return ly + 4 + gh - math.min(carga, teto) / teto * gh
+        end
         for k = 2, #h do
-            local x1 = gx + (k - 2) * gw / (painel.MAX_HISTORICO - 1)
-            local x2 = gx + (k - 1) * gw / (painel.MAX_HISTORICO - 1)
-            local y1 = ly + gh - math.min(h[k - 1], escala) / escala * gh + 4
-            local y2 = ly + gh - math.min(h[k], escala) / escala * gh + 4
-            love.graphics.line(x1, y1, x2, y2)
+            local x1 = gx + (k - 2) * degrau
+            local x2 = gx + (k - 1) * degrau
+            love.graphics.line(x1, altura_do_ponto(h[k - 1]), x2, altura_do_ponto(h[k]))
         end
     end
     return altura   -- quem chamou sabe onde o próximo bloco do painel pode começar

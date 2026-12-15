@@ -20,16 +20,26 @@ local function gerar(duracao, onda)
     return love.audio.newSource(dados, "static")
 end
 
-local function quadrada(freq, t) return (math.sin(2 * math.pi * freq * t) >= 0) and 1 or -1 end
-local function seno(freq, t) return math.sin(2 * math.pi * freq * t) end
+-- Dois "formatos" de onda. freq é quantas vibrações por segundo (Hz): quanto maior, mais agudo.
+-- seno: som suave, como um apito.   quadrada: só pula entre -1 e 1, som de videogame antigo.
+local function seno(freq, t)
+    return math.sin(2 * math.pi * freq * t)
+end
+
+local function quadrada(freq, t)
+    if seno(freq, t) >= 0 then return 1 else return -1 end
+end
 
 -- Cria todos os sons. Só roda com o jogo aberto (no modo de teste não existe áudio).
 function sons.iniciar()
     if not (love.audio and love.sound) then return end
     if next(sons.fontes) then return end    -- já criados
 
+    -- Em todos os sons, "(1 - p)" faz o volume cair até zero no fim, e o número da frente
+    -- (0.25, 0.3...) é o volume máximo.
     sons.fontes.colocar = gerar(0.07, function(t, p) return 0.25 * quadrada(660, t) * (1 - p) end)
 
+    -- explosão: ruído (números sorteados) misturado com um som grave que vai descendo
     sons.fontes.explosao = gerar(0.4, function(t, p)
         local ruido = math.random() * 2 - 1
         return 0.45 * ruido * (1 - p) ^ 2 + 0.25 * seno(70 - 40 * p, t) * (1 - p)
@@ -44,6 +54,8 @@ function sons.iniciar()
         return 0.22 * seno(f, t) * (1 - p)
     end)
 
+    -- vitória e derrota: 4 notas em sequência (dó, mi, sol, dó subindo; sol, mi, dó, sol descendo).
+    -- math.floor(p * 4) + 1 diz em qual quarto do som estamos, ou seja, qual nota tocar.
     local notas_vitoria = { 523, 659, 784, 1047 }
     sons.fontes.vitoria = gerar(0.8, function(t, p)
         local f = notas_vitoria[math.min(4, math.floor(p * 4) + 1)]
