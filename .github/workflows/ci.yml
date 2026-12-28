@@ -1,4 +1,5 @@
-# CI do BioBomber-IoT — roda a cada push e Pull Request.
+# CI do BioBomber-IoT — roda em todo Pull Request para a develop ou a main, antes do merge.
+# Só docs/* e chore/* (branches da manutenção do projeto) dispensam os testes.
 # Explicação completa em docs/gitflow.md
 name: CI
 
@@ -12,6 +13,7 @@ on:
 jobs:
   lua:
     name: Testes (fases 1 até N)
+    if: ${{ github.event.pull_request.head.repo.fork || (!startsWith(github.head_ref, 'docs/') && !startsWith(github.head_ref, 'chore/')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -53,6 +55,7 @@ jobs:
 
   dll-windows:
     name: Compilar biobomber.dll (Windows)
+    if: ${{ github.event.pull_request.head.repo.fork || (!startsWith(github.head_ref, 'docs/') && !startsWith(github.head_ref, 'chore/')) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
