@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         ## 🐛 Reportar bug
-        Agradecemos o relato. Se quiser fazer a correção, informe isso na issue e aguarde a aprovação da autora antes de começar.
+        Agradecemos o relato. Se quiser fazer a correção, informe isso na issue e aguarde a aprovação antes de começar.
         A correção vai numa branch `bugfix/<nome>`, que nasce da `develop`.
 
   - type: input

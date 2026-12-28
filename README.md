@@ -8,7 +8,7 @@ Jogo no estilo Bomberman que representa o **sistema de defesa do corpo humano** 
 jogo e em código, desenvolvido em **Lua, C e C++** com uma camada de **Internet das Coisas (IoT)**.
 
 ## Objetivo e público
-O BioBomber-IoT foi criado pela autora para o seu próprio estudo e aberto à participação de
+O BioBomber-IoT nasceu como um projeto de estudo pessoal e está aberto à participação de
 outras pessoas. A intenção é que se torne um **acervo de estudo** para quem está aprendendo essas
 tecnologias ou precisa aplicá-las na indústria, na saúde ou em qualquer outra área de atuação.
 
@@ -116,7 +116,7 @@ recursos de imagem externos.
 ## Como contribuir
 Contribuições são bem-vindas, de pessoas com qualquer nível de experiência. Pedimos, com gentileza, que cada contribuição respeite o [objetivo e o público](#objetivo-e-público) do projeto e siga estas convenções:
 
-- **Issue:** toda contribuição, seja feature ou bug, começa em uma issue. Candidate-se a assumi-la e aguarde a aprovação da autora, que define o escopo do projeto.
+- **Issue:** toda contribuição, seja feature ou bug, começa em uma issue. Candidate-se a assumi-la e aguarde a aprovação.
 - **Fork:** após a aprovação, faça um fork, desenvolva o código e abra um Pull Request. Não há push direto.
 - **Gitflow:** a branch nasce da `develop` (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`) e o PR volta para a `develop`.
 - **Commits semânticos:** `<tipo>(<escopo>): <descrição>`, por exemplo `fix(fase03): corrige a explosão em cruz na borda`.

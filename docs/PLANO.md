@@ -6,7 +6,7 @@ Desenvolver, de forma incremental, um jogo no estilo Bomberman que reúna e rela
 - fundamentos de sistemas de Internet das Coisas;
 - o sistema imunológico humano, representado nas mecânicas do jogo e no código.
 
-O projeto nasceu como estudo pessoal da autora e está aberto a contribuições, com a intenção
+O projeto nasceu como estudo pessoal e está aberto a contribuições, com a intenção
 de se tornar um acervo de estudo para outras pessoas.
 
 **Público:** jovens no ensino médio ou na faculdade que estão aprendendo programação e imunologia, e

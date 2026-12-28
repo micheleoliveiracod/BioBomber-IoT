@@ -69,7 +69,7 @@ O projeto é aberto a contribuições. O caminho é sempre o mesmo:
 
 1. **Issue:** toda contribuição começa em uma issue, seja feature, bug, teste, documentação ou manutenção.
 2. **Candidatura:** a pessoa comenta na issue que deseja assumi-la.
-3. **Aprovação:** a autora do projeto, que define o escopo, aprova a candidatura.
+3. **Aprovação:** a pessoa aguarda a aprovação da candidatura na própria issue.
 4. **Fork e desenvolvimento:** só então a pessoa faz o fork e desenvolve o código.
 5. **Pull Request:** o PR é aberto do fork para a `develop` do repositório original.
 

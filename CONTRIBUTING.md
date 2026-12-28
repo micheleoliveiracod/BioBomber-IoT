@@ -2,7 +2,7 @@
 
 Agradecemos o seu interesse em contribuir com o BioBomber-IoT.
 
-O projeto foi criado pela autora para o seu próprio estudo e está aberto à participação de outras pessoas. É um jogo construído em 10 fases que relaciona programação em Lua, C e C++, sistemas IoT e o sistema imunológico humano. Destina-se a jovens no ensino médio ou na faculdade que estão aprendendo programação e imunologia, e a adultos que atuam no mercado de trabalho e precisam aplicar essas tecnologias na indústria, na saúde ou em qualquer outra área. Você pode colaborar assumindo issues abertas ou relatando bugs.
+O projeto nasceu como estudo pessoal e está aberto à participação de outras pessoas. É um jogo construído em 10 fases que relaciona programação em Lua, C e C++, sistemas IoT e o sistema imunológico humano. Destina-se a jovens no ensino médio ou na faculdade que estão aprendendo programação e imunologia, e a adultos que atuam no mercado de trabalho e precisam aplicar essas tecnologias na indústria, na saúde ou em qualquer outra área. Você pode colaborar assumindo issues abertas ou relatando bugs.
 
 Pessoas com qualquer nível de experiência são bem-vindas. Se esta for a sua primeira contribuição em código aberto, este guia apresenta o caminho completo.
 
@@ -29,7 +29,7 @@ Toda contribuição começa em uma **issue**, sem exceção:
 
 1. Escolha uma **issue** aberta. Se encontrou um bug, abra uma issue para relatá-lo.
 2. **Candidate-se** a assumi-la, com um comentário na issue.
-3. **Aguarde a aprovação** da autora do projeto.
+3. **Aguarde a aprovação** na própria issue.
 4. Após a aprovação, faça um **fork** do repositório.
 5. Crie a branch a partir da `develop`, seguindo o **Gitflow**, e desenvolva o código.
 6. Faça **commits semânticos**, um por passo, cada um com o teste passando.
@@ -39,7 +39,7 @@ O código entra **somente por fork e Pull Request**. Ninguém faz push direto em
 
 ## 1. Comece por uma issue
 
-O escopo do projeto é definido pela autora. Por isso, o trabalho só começa depois que ela aprova a sua candidatura.
+O escopo do projeto é definido nas issues. Por isso, o trabalho só começa depois que a sua candidatura for aprovada.
 
 - **Features:** escolha uma issue já aberta e candidate-se a assumi-la. Features sem issue correspondente não fazem parte do escopo.
 - **Bugs:** abra uma issue com o template de bug. Se quiser fazer a correção, informe isso na issue e aguarde a aprovação.
@@ -88,7 +88,7 @@ Toda branch de contribuição nasce da `develop` e volta para a `develop`:
 | `docs/<nome>` | roteiros, README e documentação | `docs/roteiro-fase03` |
 | `chore/<nome>` | CI, Makefile, configuração, refatoração | `chore/ci-cache-love` |
 
-As branches `release/*` e `hotfix/*` são usadas só pela autora.
+As branches `release/*` e `hotfix/*` são reservadas à manutenção do projeto.
 
 ```bash
 git switch -c bugfix/explosao-na-borda develop
@@ -142,7 +142,7 @@ git push origin bugfix/explosao-na-borda --force-with-lease
 4. **Issue:** termine com `Closes #N`, em que N é a issue que você assumiu. Ela fecha no merge.
 5. Mudanças visuais ou de jogabilidade ficam mais fáceis de revisar com um print ou GIF.
 
-A autora revisa os PRs e faz o merge com `--no-ff`. Pedidos de ajuste fazem parte do processo e são conduzidos com respeito e objetividade. Responda os comentários e faça novos commits na mesma branch: o PR se atualiza sozinho.
+Todo PR passa por revisão e aprovação antes do merge, feito com `--no-ff`. Pedidos de ajuste fazem parte do processo e são conduzidos com respeito e objetividade. Responda os comentários e faça novos commits na mesma branch: o PR se atualiza sozinho.
 
 ## Conteúdo de imunologia
 
