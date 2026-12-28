@@ -13,7 +13,8 @@ de se tornar um acervo de estudo para outras pessoas.
 adultos que atuam no mercado de trabalho e precisam aplicar essas tecnologias na indústria, na saúde
 ou em qualquer outra área.
 
-**Leitura de código:** é um objetivo central. Código, comentários, testes e documentação devem
+**Escrita e leitura de código:** são o objetivo central. Os arquivos de cada fase são moldes, com comentários e dicas; o código é
+escrito por quem desenvolve a fase. Código, comentários, testes e documentação devem
 permitir que o leitor entenda como o jogo foi construído e por quê.
 
 ## 2. Domínio de aplicação
@@ -43,7 +44,7 @@ O cenário é o organismo humano sob agressão infecciosa ou neoplásica.
 | 2 | Corrente sanguínea | Neutrófilo | Bactéria encapsulada (dupla resistência) | Estruturas condicionais (Lua) | — |
 | 3 | Mucosa orofaríngea | Macrófago | Levedura *Candida* (brotamento) | Estruturas de repetição e tabelas (Lua) | — |
 | 4 | Pulmões | Macrófago | Vírus influenza (perseguição) | Strings, funções e orientação a objetos (Lua) | Nanossensores e publish/subscribe |
-| 5 | Corrente sanguínea (sepse) | Neutrófilo | Colônia bacteriana (crescimento exponencial) | Tipos, operadores e funções (C) | Conversão analógico-digital |
+| 5 | Corrente sanguínea (bacteremia) | Neutrófilo | Colônia bacteriana (crescimento exponencial) | Tipos, operadores e funções (C) | Conversão analógico-digital |
 | 6 | Tecido com lesão neoplásica inicial | Célula NK | Célula neoplásica (não visível) | Vetores e laços (C) | Ruído de medição e critério de 3σ |
 | 7 | Seios paranasais | Macrófago | Fungo *Aspergillus* (expansão de biofilme) | Ponteiros e estruturas (C) | Gêmeo digital |
 | 8 | Tecido muscular | Linfócito B | Toxina (estacionária, não visível) | Strings e buffers (C) | Serialização JSON |
@@ -55,7 +56,7 @@ O cenário é o organismo humano sob agressão infecciosa ou neoplásica.
 2. Cápsula bacteriana e opsonização.
 3. Fagocitose por macrófagos e microbiota oportunista.
 4. Infecção viral e sinalização por interferon.
-5. Sepse e dinâmica de crescimento bacteriano.
+5. Bacteremia, sepse e crescimento bacteriano.
 6. Imunovigilância tumoral por células NK e linfócitos T citotóxicos.
 7. Infecção fúngica filamentosa.
 8. Neutralização de toxinas por anticorpos.
@@ -63,7 +64,7 @@ O cenário é o organismo humano sob agressão infecciosa ou neoplásica.
 10. Integração da resposta inata e adaptativa frente à resistência antimicrobiana.
 
 ## 5. Metodologia
-- **Roteiro:** cada fase possui um roteiro de estudo (`docs/licoes/faseNN.md`), dividido em etapas curtas.
+- **Roteiro de desenvolvimento:** cada fase possui um roteiro (`docs/roteiros/faseNN.md`), dividido em etapas curtas.
 - **Testes:** cada etapa tem um teste automatizado (`testes/faseNN_teste.lua`), identificado pelo número da etapa. A etapa só é registrada em commit após a aprovação do teste.
 - **Regressão:** a integração contínua executa os testes da fase corrente e de todas as anteriores a cada push.
 - **Recarga:** o código Lua é recarregado em tempo de execução (F5). O código nativo é recompilado com `make`.

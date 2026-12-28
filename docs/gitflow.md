@@ -67,14 +67,15 @@ Cada teste tem o número do passo do roteiro no nome, por exemplo `passo 4 · bo
 
 O projeto é aberto a contribuições. O caminho é sempre o mesmo:
 
-1. **Issue:** toda contribuição começa em uma issue, seja feature, bug, teste, documentação ou manutenção.
+1. **Issue:** toda contribuição começa em uma issue, seja feature, bug ou teste. O que pode ser alterado está em
+   [CONTRIBUTING.md](../CONTRIBUTING.md); as branches `docs/*` são reservadas à manutenção do projeto.
 2. **Candidatura:** a pessoa comenta na issue que deseja assumi-la.
 3. **Aprovação:** a pessoa aguarda a aprovação da candidatura na própria issue.
 4. **Fork e desenvolvimento:** só então a pessoa faz o fork e desenvolve o código.
 5. **Pull Request:** o PR é aberto do fork para a `develop` do repositório original.
 
 No fork:
-- a branch nasce da `develop` do repositório original e segue os mesmos nomes (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`);
+- a branch nasce da `develop` do repositório original e segue os mesmos nomes (`feature/`, `bugfix/`, `test/`, `chore/`);
 - os commits seguem a convenção acima;
 - o PR leva o template preenchido, o `Closes #N` da issue aprovada e o CI verde.
 
@@ -138,7 +139,7 @@ A primeira branch depois da `develop` é `docs/estrutura-inicial`. Ela contém s
 - `.gitignore` e `.gitattributes`;
 - `FASE_CONCLUIDA`.
 
-O código (`.lua`, `.bat`, `nativo/`) e os roteiros de cada fase (`docs/licoes/`) entram junto com o desenvolvimento, nas branches `feature/faseNN-...`.
+Os arquivos das fases existem como moldes, e o código entra nas branches `feature/faseNN-...`. Os roteiros de desenvolvimento de cada fase (`docs/roteiros/`) são publicados pela manutenção do projeto, em branches `docs/*`.
 
 ### O ciclo de cada fase
 1. O card da issue vai para **In Progress** e a branch é criada:

@@ -43,11 +43,26 @@ O escopo do projeto é definido nas issues. Por isso, o trabalho só começa dep
 
 - **Features:** escolha uma issue já aberta e candidate-se a assumi-la. Features sem issue correspondente não fazem parte do escopo.
 - **Bugs:** abra uma issue com o template de bug. Se quiser fazer a correção, informe isso na issue e aguarde a aprovação.
-- **Testes, documentação e manutenção:** seguem a mesma regra e também começam em uma issue.
+- **Testes:** seguem a mesma regra e também começam em uma issue.
 
 **Como se candidatar:** comente na issue que deseja assumi-la e descreva brevemente como pretende resolvê-la.
 
 **Aguarde a aprovação antes de fazer o fork e programar.** Esse cuidado evita trabalho duplicado e respeita o seu tempo. Pull Requests sem uma issue aprovada poderão ser encerrados, com a orientação de retomar o processo pela issue.
+
+### Moldes, não soluções
+
+O projeto fornece os arquivos de todas as fases com comentários, dicas e instruções para desenvolver, ler e interpretar o código. **O desenvolvimento é de quem assume a issue.** Escreva o código no lugar dos TODOs, com base no roteiro de desenvolvimento da fase, em `docs/roteiros/`.
+
+### O que você pode alterar
+
+| Onde | O que |
+|---|---|
+| `jogo/`, `niveis/`, `testes/` | lógica do jogo, dados das fases e testes |
+| `nativo/` | biblioteca em C e C++ (fases 5 a 10) |
+| `main.lua` | integração das fases ao jogo |
+| `FASE_CONCLUIDA` | número da última fase concluída, atualizado ao terminar uma fase |
+
+O restante, inclusive `docs/`, os roteiros, o `README.md` e `.github/`, é alterado somente pela manutenção do projeto. Encontrou um erro nesses arquivos? Abra uma issue com o template de documentação.
 
 ## 2. Fork e clone
 
@@ -85,10 +100,9 @@ Toda branch de contribuição nasce da `develop` e volta para a `develop`:
 | `feature/faseNN-<nome>` | desenvolvimento de uma fase | `feature/fase05-c-funcoes` |
 | `bugfix/<nome>` | correção de bug | `bugfix/explosao-na-borda` |
 | `test/<nome>` | novo teste ou revisão de teste | `test/colisao-com-parede` |
-| `docs/<nome>` | roteiros, README e documentação | `docs/roteiro-fase03` |
-| `chore/<nome>` | CI, Makefile, configuração, refatoração | `chore/ci-cache-love` |
+| `chore/<nome>` | refatoração | `chore/simplifica-mapa` |
 
-As branches `release/*` e `hotfix/*` são reservadas à manutenção do projeto.
+As branches `docs/*`, `release/*` e `hotfix/*` são reservadas à manutenção do projeto.
 
 ```bash
 git switch -c bugfix/explosao-na-borda develop
@@ -104,13 +118,12 @@ Os commits seguem o [Conventional Commits](https://www.conventionalcommits.org/p
 <tipo>(<escopo>): <descrição curta, no imperativo, minúscula>
 ```
 
-- **Tipos:** `feat`, `fix`, `test`, `docs`, `chore`, `refactor`, `ci`, `build`.
+- **Tipos:** `feat`, `fix`, `test`, `chore`, `refactor`, `ci`, `build`.
 - **Escopo:** a fase (`fase01` a `fase10`) ou o módulo (`mapa`, `broker`, `nativo`, `testes`...).
 - **Exemplos:**
   - `feat(fase05): implementa bb_adc_para_valor`
   - `fix(fase03): corrige a explosão em cruz na borda do mapa`
   - `test(fase06): adiciona caso de vetor com desvio zero`
-  - `docs(fase04): explica publish/subscribe no roteiro`
 - **Um commit por passo**, feito só depois de o teste daquele passo passar. Evite um commit único com a fase inteira.
 
 ## 5. Testes
@@ -146,7 +159,7 @@ Todo PR passa por revisão e aprovação antes do merge, feito com `--no-ff`. Pe
 
 ## Conteúdo de imunologia
 
-O jogo representa o sistema imunológico humano. Ao escrever roteiros, textos do jogo ou nomes de células e patógenos:
+O jogo representa o sistema imunológico humano. Ao escrever comentários, textos do jogo ou nomes de células e patógenos:
 
 - confira a informação numa fonte confiável e cite-a no PR;
 - use linguagem clara, objetiva e profissional, e explique os termos técnicos sem deixar de usá-los;
