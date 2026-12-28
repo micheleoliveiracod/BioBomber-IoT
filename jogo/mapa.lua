@@ -1,4 +1,4 @@
--- Implementacao Fase 2 e 3 · Lua: laços (for) e tabelas  (docs/licoes/fase03.md, passos 1 e 2)
+-- Implementacao Fase 2 e 3 · Lua: laços (for) e tabelas  (docs/roteiros/fase03.md, passos 1 e 2)
 --
 -- Informacoes:
 -- jogo/mapa.lua — a grade do tecido, um pedaço do corpo humano.

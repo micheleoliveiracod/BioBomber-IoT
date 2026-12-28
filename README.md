@@ -17,7 +17,7 @@ O projeto reúne e **relaciona** três assuntos em um único jogo:
 - **IoT:** sensores, telemetria e comunicação no modelo MQTT, em ambiente simulado.
 - **Sistema imunológico:** a defesa do corpo humano, representada nas regras do jogo e no código.
 
-**Aprender a ler código é parte central do projeto.** Na prática profissional, é comum precisar entender um
+**Aprender a escrever e a ler código é parte central do projeto.** Na prática profissional, é comum precisar entender um
 sistema escrito por outra pessoa antes de modificá-lo. Por isso, quem abrir um arquivo deve conseguir
 entender o que ele faz, como foi construído e por que foi feito assim.
 
@@ -67,7 +67,7 @@ Mecânicas e conceitos:
 | [#2](../../issues/2) | Corrente sanguínea · Neutrófilo · **Bactéria encapsulada** | Lua: estruturas condicionais | — | `feature/fase02-condicoes` |
 | [#3](../../issues/3) | Mucosa orofaríngea · Macrófago · **Levedura (*Candida*)** | Lua: estruturas de repetição e tabelas | — | `feature/fase03-lacos-tabelas` |
 | [#4](../../issues/4) | Pulmões · Macrófago · **Influenza** | Lua: strings, funções e orientação a objetos | nanossensor, tópicos, publish/subscribe | `feature/fase04-objetos-iot` |
-| [#5](../../issues/5) | Corrente sanguínea (sepse) · Neutrófilo · **Colônia bacteriana** | C: tipos, operadores e funções | conversão analógico-digital (ADC) | `feature/fase05-c-funcoes` |
+| [#5](../../issues/5) | Corrente sanguínea (bacteremia) · Neutrófilo · **Colônia bacteriana** | C: tipos, operadores e funções | conversão analógico-digital (ADC) | `feature/fase05-c-funcoes` |
 | [#6](../../issues/6) | Tecido com lesão neoplásica inicial · Célula NK · **Célula neoplásica** | C: vetores e laços | ruído de medição e critério de 3σ | `feature/fase06-c-vetores` |
 | [#7](../../issues/7) | Seios paranasais · Macrófago · **Fungo (*Aspergillus*)** | C: ponteiros e estruturas | gêmeo digital | `feature/fase07-c-structs` |
 | [#8](../../issues/8) | Tecido muscular · Linfócito B · **Toxina** | C: strings e buffers | serialização JSON | `feature/fase08-c-strings` |
@@ -75,7 +75,7 @@ Mecânicas e conceitos:
 | [#10](../../issues/10) | Infecção sistêmica · Resposta imune integrada · **Superbactéria** | C++: classes e `std::string` | curingas de tópico e histerese | `feature/fase10-cpp-classes` |
 
 ## Estrutura
-Os diretórios de código são incorporados ao repositório à medida que cada fase é desenvolvida:
+As fases 1 a 4 estão desenvolvidas. Os arquivos das fases 5 a 10 são moldes, com TODOs e dicas:
 
 ```
 conf.lua, main.lua        ponto de entrada do LÖVE
@@ -89,7 +89,7 @@ testes/                   testes automatizados por fase e etapa
 docs/                     documentação do projeto
   PLANO.md                escopo, linguagens, fases e metodologia
   gitflow.md              convenção de versionamento e gestão das tarefas
-  licoes/                 roteiro de cada fase
+  roteiros/               roteiro de desenvolvimento de cada fase
 .github/                  integração contínua e templates de issue e Pull Request
 ```
 
@@ -118,7 +118,9 @@ Contribuições são bem-vindas, de pessoas com qualquer nível de experiência.
 
 - **Issue:** toda contribuição, seja feature ou bug, começa em uma issue. Candidate-se a assumi-la e aguarde a aprovação.
 - **Fork:** após a aprovação, faça um fork, desenvolva o código e abra um Pull Request. Não há push direto.
-- **Gitflow:** a branch nasce da `develop` (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`) e o PR volta para a `develop`.
+- **Moldes:** os arquivos de todas as fases trazem comentários, dicas e instruções. O código é escrito por quem assume a issue.
+- **Escopo:** contribuições alteram o código do jogo e os testes. A documentação e os roteiros de desenvolvimento são mantidos pelo projeto.
+- **Gitflow:** a branch nasce da `develop` (`feature/`, `bugfix/`, `test/`, `refactor/`) e o PR volta para a `develop`.
 - **Commits semânticos:** `<tipo>(<escopo>): <descrição>`, por exemplo `fix(fase03): corrige a explosão em cruz na borda`.
 - **PR padronizado:** título no mesmo formato dos commits, corpo preenchido com o template e CI verde.
 

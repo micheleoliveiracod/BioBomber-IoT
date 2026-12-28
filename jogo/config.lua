@@ -1,4 +1,4 @@
--- Implementacao Fase 1 · Lua: variáveis e tipos  (docs/licoes/fase01.md, passo 1)
+-- Implementacao Fase 1 · Lua: variáveis e tipos  (docs/roteiros/fase01.md, passo 1)
 --
 -- Informacoes:
 -- jogo/config.lua — Configuracao de números e textos fixos do jogo, de modo que ao mudar algum valor, o jogo se atualize automaticamente.

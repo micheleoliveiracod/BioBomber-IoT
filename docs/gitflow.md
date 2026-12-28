@@ -15,12 +15,13 @@ Convenção de branches, commits, Pull Requests e Kanban do projeto, seguida da 
 | `docs/*` | `develop` | `develop` | `docs/<nome-descritivo>` |
 | `chore/*` | `develop` | `develop` | `chore/<nome-descritivo>` |
 | `bugfix/*` | `develop` | `develop` | `bugfix/<nome-descritivo>` |
-| `release/*` | `develop` | `main` **e** `develop` | `release/vX.Y` |
+| `refactor/*` | `develop` | `develop` | `refactor/<nome-descritivo>` |
+| `release/*` | `develop` | `main` **e** `develop` | `release/v1.0` (única, ao fim do projeto) |
 | `hotfix/*` | `main` | `main` **e** `develop` | `hotfix/<nome-descritivo>` |
 
-- **`main`:** mantém sempre uma versão funcional. Só recebe merge de `release/*` ou `hotfix/*`, **sempre via Pull Request**, nunca com commit ou push direto.
-- **`develop`:** branch de integração, que recebe cada fase concluída.
-- **`feature/faseNN-...`:** contém o desenvolvimento de uma fase e é removida após o merge.
+- **`main`:** recebe a versão final do projeto, depois das 10 fases. Só recebe merge de `release/*` ou `hotfix/*`, **sempre via Pull Request**, nunca com commit ou push direto.
+- **`develop`:** branch principal de trabalho durante todo o projeto, que recebe cada fase concluída.
+- **`feature/faseNN-...`:** contém o desenvolvimento de uma fase e é mantida após o merge. Nenhuma branch é apagada.
 - **Regra de merge:** sempre `--no-ff`, sem squash, preservando no histórico a trajetória de cada branch.
 
 ## Convenção de commits (Conventional Commits)
@@ -44,14 +45,14 @@ Convenção de branches, commits, Pull Requests e Kanban do projeto, seguida da 
 
 Cada teste tem o número do passo do roteiro no nome, por exemplo `passo 4 · bombas.celulas_explosao`.
 - **Fim de cada passo:** roda-se `.\testar.bat NN`. O commit do passo só acontece com o teste dele em `[ok]`.
-- **A cada push** na branch da fase, o GitHub Actions roda os testes das fases 1 até NN. As fases anteriores continuam sendo testadas, então o que já foi construído não pode quebrar.
-- **Merge:** o PR só é mergeado com o CI verde.
+- **Ao abrir o PR** para a `develop`, e a cada push nele, o GitHub Actions roda os testes. Na branch de uma fase, são os das fases 1 até NN. As fases anteriores continuam sendo testadas, então o que já foi construído não pode quebrar.
+- **Merge:** o PR só é mergeado com o CI todo verde. Só `docs/*` e `chore/*`, reservadas à manutenção do projeto, dispensam os testes.
 
 ## Convenção de Pull Requests
 
 - **Título:** mesmo padrão do commit. Exemplo: `feat(fase03): laços e tabelas`.
 - **Destino:**
-  - `feature/*`, `test/*`, `docs/*`, `chore/*` e `bugfix/*` vão para `develop`;
+  - `feature/*`, `test/*`, `docs/*`, `chore/*`, `bugfix/*` e `refactor/*` vão para `develop`;
   - `release/*` e `hotfix/*` vão para `main`, com back-merge em `develop`.
 - **Corpo:** o template `.github/pull_request_template.md`. Ele tem as seções:
   - Contexto;
@@ -67,14 +68,15 @@ Cada teste tem o número do passo do roteiro no nome, por exemplo `passo 4 · bo
 
 O projeto é aberto a contribuições. O caminho é sempre o mesmo:
 
-1. **Issue:** toda contribuição começa em uma issue, seja feature, bug, teste, documentação ou manutenção.
+1. **Issue:** toda contribuição começa em uma issue, seja feature, bug ou teste. O que pode ser alterado está em
+   [CONTRIBUTING.md](../CONTRIBUTING.md); as branches `docs/*` e `chore/*` são reservadas à manutenção do projeto.
 2. **Candidatura:** a pessoa comenta na issue que deseja assumi-la.
 3. **Aprovação:** a pessoa aguarda a aprovação da candidatura na própria issue.
 4. **Fork e desenvolvimento:** só então a pessoa faz o fork e desenvolve o código.
 5. **Pull Request:** o PR é aberto do fork para a `develop` do repositório original.
 
 No fork:
-- a branch nasce da `develop` do repositório original e segue os mesmos nomes (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`);
+- a branch nasce da `develop` do repositório original e segue os mesmos nomes (`feature/`, `bugfix/`, `test/`, `refactor/`);
 - os commits seguem a convenção acima;
 - o PR leva o template preenchido, o `Closes #N` da issue aprovada e o CI verde.
 
@@ -95,12 +97,12 @@ As premissas do projeto (objetivo e público) e o passo a passo estão em [CONTR
 
 ### Milestones
 
-| Milestone | Fases | Release no fim |
-|---|---|---|
-| **M1 - Lua** | 1 a 4 | `release/v0.1` |
-| **M2 - C** | 5 a 9 | `release/v0.2` |
-| **M3 - C++** | 10 | `release/v1.0` |
-| **Release** | — | as três releases acima |
+| Milestone | Conteúdo |
+|---|---|
+| **M1 - Lua** | fases 1 a 4 |
+| **M2 - C** | fases 5 a 9 |
+| **M3 - C++** | fase 10 |
+| **Release** | release única, `v1.0`, ao fim do projeto |
 
 ### Labels
 Cada issue leva **duas labels**: uma de **tipo** e uma de **etapa**.
@@ -138,7 +140,7 @@ A primeira branch depois da `develop` é `docs/estrutura-inicial`. Ela contém s
 - `.gitignore` e `.gitattributes`;
 - `FASE_CONCLUIDA`.
 
-O código (`.lua`, `.bat`, `nativo/`) e os roteiros de cada fase (`docs/licoes/`) entram junto com o desenvolvimento, nas branches `feature/faseNN-...`.
+Os arquivos das fases existem como moldes, e o código entra nas branches `feature/faseNN-...`. Os roteiros de desenvolvimento de cada fase (`docs/roteiros/`) são publicados pela manutenção do projeto, em branches `docs/*`.
 
 ### O ciclo de cada fase
 1. O card da issue vai para **In Progress** e a branch é criada:
@@ -154,16 +156,18 @@ O código (`.lua`, `.bat`, `nativo/`) e os roteiros de cada fase (`docs/licoes/`
 4. Com tudo verde:
    - `FASE_CONCLUIDA` passa a `3`, com o commit `chore(fase03): marca fase concluída`;
    - o PR para a `develop` é aberto com `Closes #<issue>`.
-5. Com o CI verde: merge `--no-ff`, a branch é apagada e o card vai para **Done**.
+5. Com o CI verde: merge `--no-ff` e o card vai para **Done**. A branch é mantida, para preservar a rastreabilidade dos commits.
 
-### Releases (ao fim das fases 4, 9 e 10)
+### Release (única, ao fim da fase 10)
+Até lá, todo o trabalho fica na `develop`.
+
 ```bash
 git switch develop && git pull
-git switch -c release/v0.1
-git push -u origin release/v0.1
-# PR release/v0.1 -> main ; depois do merge:
+git switch -c release/v1.0
+git push -u origin release/v1.0
+# PR release/v1.0 -> main ; depois do merge:
 git switch main && git pull
-git tag v0.1 && git push origin v0.1
+git tag v1.0 && git push origin v1.0
 # back-merge: PR main -> develop
 ```
 
@@ -171,7 +175,7 @@ git tag v0.1 && git push origin v0.1
 
 | Job | Quando | O que verifica |
 |---|---|---|
-| **lua** | push em `feature/**`, `test/**`, `bugfix/**`, `develop` e `main`, e PRs para `develop`/`main` | sintaxe de todos os `.lua`; compila `nativo/` (se existir); testes das fases 1 até N (se houver fase concluída) |
+| **lua** | PRs para `develop`/`main`, menos de `docs/*` e `chore/*`; push em `feature/**`, `test/**`, `bugfix/**`, `develop` e `main` | sintaxe de todos os `.lua`; compila `nativo/` (se existir); testes das fases 1 até N (se houver fase concluída) |
 | **dll-windows** | os mesmos gatilhos, quando `nativo/Makefile` existir | compila a `biobomber.dll` no Windows e deixa para download em *Artifacts* |
 
 Como o N é escolhido:

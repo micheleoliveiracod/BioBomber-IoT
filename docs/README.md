@@ -4,7 +4,7 @@
 |---|---|
 | [PLANO.md](PLANO.md) | Objetivo, público, domínio de aplicação, arquitetura, fases e metodologia |
 | [gitflow.md](gitflow.md) | Convenção de versionamento (branches, commits, Pull Requests, Kanban) e sua aplicação ao projeto |
-| `licoes/` | Roteiro de cada fase, incorporado ao repositório junto com o desenvolvimento correspondente |
+| `roteiros/` | Roteiro de desenvolvimento de cada fase, definido e publicado pela manutenção do projeto |
 
 Documentos complementares:
 - [../README.md](../README.md): apresentação do projeto.

@@ -1,4 +1,4 @@
--- Implementacao Fase 4 · IoT: nanossensor e tópicos MQTT  (docs/licoes/fase04.md, passos 3 e 4)
+-- Implementacao Fase 4 · IoT: nanossensor e tópicos MQTT  (docs/roteiros/fase04.md, passos 3 e 4)
 --
 -- Informacoes:
 -- jogo/iot/sensor.lua — a classe Sensor, um nanossensor implantado no tecido.

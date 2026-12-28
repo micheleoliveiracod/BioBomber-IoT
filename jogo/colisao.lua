@@ -1,4 +1,4 @@
--- Implementacao Fase 2 · Lua: if / elseif / operadores lógicos  (docs/licoes/fase02.md, passo 1)
+-- Implementacao Fase 2 · Lua: if / elseif / operadores lógicos  (docs/roteiros/fase02.md, passo 1)
 --
 -- Informacoes:
 -- jogo/colisao.lua — decide por onde o defensor pode andar.

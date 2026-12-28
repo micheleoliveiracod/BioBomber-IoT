@@ -1,4 +1,4 @@
--- Implementacao Fase 4 · IoT: broker e publish/subscribe  (docs/licoes/fase04.md, passo 5)
+-- Implementacao Fase 4 · IoT: broker e publish/subscribe  (docs/roteiros/fase04.md, passo 5)
 --
 -- Informacoes:
 -- jogo/iot/broker.lua — a classe Broker, o "correio" do MQTT.

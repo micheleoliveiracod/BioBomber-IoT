@@ -38,21 +38,21 @@ local function carregar_modulos()
     J.ui = require("jogo.ui")
     J.testes = require("testes.rodar")
 
-    -- >>> FASE 1 (docs/licoes/fase01.md, passo 5): carregue config, conversoes e agente
+    -- >>> FASE 1 (docs/roteiros/fase01.md, passo 5): carregue config, conversoes e agente
     J.config = require("jogo.config")
     J.conversoes = require("jogo.conversoes")
     J.agente = require("jogo.agente")
 
-    -- >>> FASE 2 (docs/licoes/fase02.md, passo 5): carregue colisao e dano
+    -- >>> FASE 2 (docs/roteiros/fase02.md, passo 5): carregue colisao e dano
     J.colisao = require("jogo.colisao")
     J.dano = require("jogo.dano")
 
-    -- >>> FASE 3 (docs/licoes/fase03.md, passo 6): carregue mapa, bombas e inimigos
+    -- >>> FASE 3 (docs/roteiros/fase03.md, passo 6): carregue mapa, bombas e inimigos
     J.mapa = require("jogo.mapa")
     J.bombas = require("jogo.bombas")
     J.inimigos = require("jogo.inimigos")
 
-    -- >>> FASE 4 (docs/licoes/fase04.md, passo 6): carregue as classes da IoT
+    -- >>> FASE 4 (docs/roteiros/fase04.md, passo 6): carregue as classes da IoT
     J.Sensor = require("jogo.iot.sensor")
     J.Broker = require("jogo.iot.broker")
     J.painel = require("jogo.iot.painel")
@@ -67,12 +67,14 @@ local function carregar_modulos()
 end
 
 local function existe_nivel(n)
-    return love.filesystem.getInfo(string.format("niveis/nivel%02d.lua", n)) ~= nil
+    if not love.filesystem.getInfo(string.format("niveis/nivel%02d.lua", n)) then return false end
+    return require(string.format("niveis.nivel%02d", n)).mapa ~= nil   -- sem mapa, a fase ainda é um molde
 end
 
 local function carregar_nivel(n)
     estado.nivel = n
     estado.dados = require(string.format("niveis.nivel%02d", n))
+    assert(estado.dados.mapa, string.format("A fase %d ainda não foi desenvolvida. Veja docs/roteiros/fase%02d.md", n, n))
     estado.resultado_testes = J.testes.resultado(n)
 
     -- >>> FASE 3 (passo 6): monte o mapa a partir do desenho do nível
