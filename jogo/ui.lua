@@ -2,12 +2,13 @@
 -- e as mensagens de erro.
 --
 -- O painel tem dois modos:
---   - modo aluno (padrão): só o que ajuda a jogar e a aprender;
---   - modo professor (F2): mostra também os testes da fase e o arquivo da lição.
+--   - painel simples (padrão): só o que ajuda a jogar e a entender a fase;
+--   - detalhes técnicos (F2): mostra também os testes da fase e o arquivo da lição.
 -- O painel é montado de cima para baixo: cada bloco mede a altura do próprio texto
 -- e o próximo começa logo abaixo. Assim nada se sobrepõe, qualquer que seja o tamanho do texto.
 
 local escala = require("jogo.escala")
+local utf8 = require("utf8")
 
 local ui = {}
 
@@ -33,6 +34,23 @@ local function paragrafo(t, x, y, largura, cor, tamanho)
     love.graphics.printf(t, x, y, largura)
     local _, linhas = f:getWrap(t, largura)
     return #linhas * f:getHeight() * f:getLineHeight()
+end
+
+-- Como paragrafo, mas escreve só as linhas que cabem em altura_max; se cortar, termina com "...".
+local function paragrafo_limitado(t, x, y, largura, altura_max, cor, tamanho)
+    local f = escala.fonte(tamanho)
+    local _, linhas = f:getWrap(t, largura)
+    local cabem = math.floor(altura_max / (f:getHeight() * f:getLineHeight()))
+    if cabem < 1 then return end
+    if #linhas > cabem then
+        local ultima = linhas[cabem]
+        while ultima ~= "" and f:getWidth(ultima .. "...") > largura do
+            ultima = ultima:sub(1, utf8.offset(ultima, -1) - 1)   -- tira uma letra (com acento ou não)
+        end
+        linhas[cabem] = ultima .. "..."
+        t = table.concat(linhas, "\n", 1, cabem)
+    end
+    paragrafo(t, x, y, largura, cor, tamanho)
 end
 
 -- Usa conversoes.formatar_tempo (da fase 1) quando ela já estiver escrita.
@@ -153,29 +171,32 @@ function ui.painel_lateral(estado, extras)
         y = y + extras.monitor(x - 4, y, LARGURA_TEXTO + 8) + 10
     end
 
-    -- modo professor: testes e lição
-    if estado.modo_professor then
+    -- detalhes técnicos: testes e lição na mesma linha; a primeira falha usa o que sobrar até o rodapé
+    if estado.mostrar_detalhes then
         local r = estado.resultado_testes
-        local py = ui.ALTURA - 112
+        local py = y - 6   -- aproveita parte do espaço entre blocos: na fase 4 a sobra é pequena
+        local lx = x
         if r then
             local cor = (r.passou == r.total and r.total > 0) and { 0.5, 1, 0.5 } or { 1, 0.6, 0.6 }
-            texto(string.format("Testes da fase %d: %d/%d", estado.nivel, r.passou, r.total), x, py, cor, 13)
-            if r.primeira_falha then
-                love.graphics.setColor(1, 0.7, 0.7)
-                love.graphics.printf("Primeira falha: " .. r.primeira_falha, x, py + 16, LARGURA_TEXTO)
-            end
+            local placar = string.format("Testes: %d/%d  ·  ", r.passou, r.total)
+            texto(placar, x, py, cor, 13)
+            lx = x + escala.fonte(13):getWidth(placar)
         end
-        texto(string.format("Lição: docs/licoes/fase%02d.md", estado.nivel), x, py + 36, { 0.6, 0.9, 1 }, 13)
+        texto(string.format("Lição: docs/licoes/fase%02d.md", estado.nivel), lx, py, { 0.6, 0.9, 1 }, 13)
+        if r and r.primeira_falha then
+            paragrafo_limitado("Primeira falha: " .. r.primeira_falha, x, py + 16, LARGURA_TEXTO,
+                ui.ALTURA - 54 - (py + 16), { 1, 0.7, 0.7 }, 13)
+        end
     end
 
     -- ajuda no rodapé
     love.graphics.setFont(escala.fonte(12))
     love.graphics.setColor(0.55, 0.58, 0.62)
-    if estado.modo_professor then
+    if estado.mostrar_detalhes then
         love.graphics.printf("F5 recarrega  ·  PgUp/PgDn troca de fase", x, ui.ALTURA - 54, LARGURA_TEXTO)
     end
     love.graphics.printf("Setas andam  ·  Espaço cápsula  ·  P pausa", x, ui.ALTURA - 38, LARGURA_TEXTO)
-    love.graphics.printf("M som  ·  F11 tela cheia  ·  F2 modo " .. (estado.modo_professor and "aluno" or "professor"),
+    love.graphics.printf("M som  ·  F11 tela cheia  ·  F2 detalhes",
         x, ui.ALTURA - 22, LARGURA_TEXTO)
 end
 

@@ -137,19 +137,41 @@ return {
         local inimigos = require("jogo.inimigos")
         local m = mapa.carregar({ "#####", "#...#", "#...#", "#####" })
         local lista = { inimigos.novo("influenza", 2, 2) }
+        local relogio = { tempo = 0 }
 
-        inimigos.replicar(lista, inimigos.REPLICACAO.influenza - 0.1, m)
+        inimigos.replicar(lista, relogio, inimigos.REPLICACAO - 0.1, m)
         t.igual(#lista, 1, "antes do tempo, nada")
-        inimigos.replicar(lista, 0.2, m)
+        inimigos.replicar(lista, relogio, 0.2, m)
         t.igual(#lista, 2, "um vírus novo")
         t.igual(lista[2].tipo, "influenza")
 
         local bacterias = { inimigos.novo("bacteria", 2, 2) }
-        inimigos.replicar(bacterias, 100, m)
+        inimigos.replicar(bacterias, { tempo = 0 }, 100, m)
         t.igual(#bacterias, 1, "bactéria não se replica assim")
 
-        for _ = 1, 20 do inimigos.replicar(lista, inimigos.REPLICACAO.influenza, m) end
+        for _ = 1, 20 do inimigos.replicar(lista, relogio, inimigos.REPLICACAO, m) end
         t.verdadeiro(#lista <= inimigos.MAX_REPLICAS, "nunca passa do máximo")
+    end },
+    { "dificuldade · no limite, o vírus eliminado não é reposto na hora", function(t)
+        local mapa = require("jogo.mapa")
+        local inimigos = require("jogo.inimigos")
+        local m = mapa.carregar({ "############", "#..........#", "#..........#", "############" })
+        local lista, relogio = {}, { tempo = 0 }
+        for i = 1, inimigos.MAX_REPLICAS do
+            table.insert(lista, inimigos.novo("influenza", i + 1, 2))
+        end
+
+        -- o tempo passa com a lista no limite
+        for _ = 1, 3 * inimigos.REPLICACAO do inimigos.replicar(lista, relogio, 1, m) end
+        t.igual(#lista, inimigos.MAX_REPLICAS, "continua no limite")
+
+        table.remove(lista, 1)
+        inimigos.replicar(lista, relogio, 1 / 60, m)
+        t.igual(#lista, inimigos.MAX_REPLICAS - 1, "nenhum nasce no quadro seguinte")
+        inimigos.replicar(lista, relogio, inimigos.REPLICACAO, m)
+        t.igual(#lista, inimigos.MAX_REPLICAS, "depois do intervalo nasce um")
+        inimigos.replicar(lista, relogio, 1 / 60, m)
+        t.igual(#lista, inimigos.MAX_REPLICAS, "e só um")
     end },
 }
 

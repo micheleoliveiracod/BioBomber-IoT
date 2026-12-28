@@ -1,6 +1,6 @@
 -- jogo/defensores.lua: o desenho de cada célula efetora, só com formas geométricas.
 -- O neutrófilo continua sendo desenhado pelo agente.desenhar (fase 1). Os outros defensores
--- ganham aqui um desenho que lembra a célula de verdade, para o aluno reconhecer cada uma.
+-- ganham aqui um desenho que lembra a célula de verdade, para quem joga reconhecer cada uma.
 
 local agente = require("jogo.agente")
 local conversoes = require("jogo.conversoes")

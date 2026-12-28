@@ -1,11 +1,20 @@
 # BioBomber-IoT: Plano do projeto
 
 ## 1. Objetivo
-Desenvolver, de forma incremental, um jogo no estilo Bomberman que sirva de base para o
-estudo de três áreas:
-- programação em Lua, C e C++;
-- fundamentos de Internet das Coisas;
-- conceitos de imunologia.
+Desenvolver, de forma incremental, um jogo no estilo Bomberman que reúna e relacione:
+- leitura e desenvolvimento de código em Lua, C e C++;
+- fundamentos de sistemas de Internet das Coisas;
+- o sistema imunológico humano, representado nas mecânicas do jogo e no código.
+
+O projeto nasceu como estudo pessoal e está aberto a contribuições, com a intenção
+de se tornar um acervo de estudo para outras pessoas.
+
+**Público:** jovens no ensino médio ou na faculdade que estão aprendendo programação e imunologia, e
+adultos que atuam no mercado de trabalho e precisam aplicar essas tecnologias na indústria, na saúde
+ou em qualquer outra área.
+
+**Leitura de código:** é um objetivo central. Código, comentários, testes e documentação devem
+permitir que o leitor entenda como o jogo foi construído e por quê.
 
 ## 2. Domínio de aplicação
 O cenário é o organismo humano sob agressão infecciosa ou neoplásica.

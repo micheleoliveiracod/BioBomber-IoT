@@ -65,12 +65,20 @@ Cada teste tem o número do passo do roteiro no nome, por exemplo `passo 4 · bo
 
 ## Contribuições externas (fork)
 
-O projeto é aberto a contribuições. Quem não faz parte da manutenção contribui **somente por fork**:
+O projeto é aberto a contribuições. O caminho é sempre o mesmo:
+
+1. **Issue:** toda contribuição começa em uma issue, seja feature, bug, teste, documentação ou manutenção.
+2. **Candidatura:** a pessoa comenta na issue que deseja assumi-la.
+3. **Aprovação:** a pessoa aguarda a aprovação da candidatura na própria issue.
+4. **Fork e desenvolvimento:** só então a pessoa faz o fork e desenvolve o código.
+5. **Pull Request:** o PR é aberto do fork para a `develop` do repositório original.
+
+No fork:
 - a branch nasce da `develop` do repositório original e segue os mesmos nomes (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`);
 - os commits seguem a convenção acima;
-- o PR vai do fork para a `develop` do repositório original, com o template preenchido e o CI verde.
+- o PR leva o template preenchido, o `Closes #N` da issue aprovada e o CI verde.
 
-O passo a passo para quem está começando está em [CONTRIBUTING.md](../CONTRIBUTING.md).
+As premissas do projeto (objetivo e público) e o passo a passo estão em [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Kanban (GitHub Projects, 4 colunas)
 

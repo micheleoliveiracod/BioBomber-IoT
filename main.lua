@@ -50,6 +50,7 @@ local estado = {
     sensores = {},      -- FASE 4: nanossensores do nível
     monitor = nil,      -- FASE 4: o monitor do paciente (jogo/iot/painel.lua)
     relogio_amostra = 0,    -- FASE 4: tempo acumulado desde a última leitura
+    relogio_replicacao = { tempo = 0 },    -- FASE 4: tempo desde o último vírus novo (um relógio só)
     resultado_testes = nil,
     erro = nil,         -- mensagem de quando algum módulo não carrega
 }
@@ -123,6 +124,7 @@ local function carregar_nivel(n)
     estado.monitor = J.painel.novo()
     estado.sensores = {}
     estado.relogio_amostra = 0
+    estado.relogio_replicacao = { tempo = 0 }
     if estado.dados.iot then
         for i, s in ipairs(estado.mapa.sensores) do
             local sensor = J.Sensor.novo(estado.dados.regiao, i, s.c, s.l)
@@ -400,7 +402,7 @@ function love.update(dt)
 
     -- (fase 4: o defensor vira o alvo de quem persegue, como a influenza)
     J.inimigos.atualizar(estado.inimigos, dt, estado.mapa, a)
-    J.inimigos.replicar(estado.inimigos, dt, estado.mapa, a)   -- fase 4: o vírus se multiplica
+    J.inimigos.replicar(estado.inimigos, estado.relogio_replicacao, dt, estado.mapa, a)   -- fase 4: o vírus se multiplica
 
     publicar_leituras(dt)
     atualizar_explosoes(dt)
@@ -419,10 +421,7 @@ function love.resize(w, h)
     if J.escala then J.escala.atualizar(w, h) end
 end
 
--- ===================================================================
--- LOVE.KEYPRESSED: o jogador apertou uma tecla
--- ===================================================================
-
+-- ============================================================
 -- Teclas que funcionam em qualquer momento. Devolve true se a tecla já foi usada.
 local function tecla_de_atalho(tecla)
     if tecla == "f5" then
@@ -430,7 +429,7 @@ local function tecla_de_atalho(tecla)
     elseif tecla == "f11" and J.escala then
         J.escala.alternar_tela_cheia()
     elseif tecla == "f2" then
-        estado.modo_professor = not estado.modo_professor
+        estado.mostrar_detalhes = not estado.mostrar_detalhes
     elseif tecla == "escape" then
         love.event.quit()
     elseif tecla == "pageup" and estado.nivel < 10 then
