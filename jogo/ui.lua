@@ -2,8 +2,8 @@
 -- e as mensagens de erro.
 --
 -- O painel tem dois modos:
---   - modo aluno (padrão): só o que ajuda a jogar e a aprender;
---   - modo professor (F2): mostra também os testes da fase e o arquivo da lição.
+--   - painel simples (padrão): só o que ajuda a jogar e a entender a fase;
+--   - detalhes técnicos (F2): mostra também os testes da fase e o arquivo da lição.
 -- O painel é montado de cima para baixo: cada bloco mede a altura do próprio texto
 -- e o próximo começa logo abaixo. Assim nada se sobrepõe, qualquer que seja o tamanho do texto.
 
@@ -150,8 +150,8 @@ function ui.painel_lateral(estado, extras)
         y = y + extras.monitor(x - 4, y, LARGURA_TEXTO + 8) + 10
     end
 
-    -- modo professor: testes e lição
-    if estado.modo_professor then
+    -- detalhes técnicos: testes e lição
+    if estado.mostrar_detalhes then
         local r = estado.resultado_testes
         local py = ui.ALTURA - 112
         if r then
@@ -168,11 +168,11 @@ function ui.painel_lateral(estado, extras)
     -- ajuda no rodapé
     love.graphics.setFont(escala.fonte(12))
     love.graphics.setColor(0.55, 0.58, 0.62)
-    if estado.modo_professor then
+    if estado.mostrar_detalhes then
         love.graphics.printf("F5 recarrega  ·  PgUp/PgDn troca de fase", x, ui.ALTURA - 54, LARGURA_TEXTO)
     end
     love.graphics.printf("Setas andam  ·  Espaço cápsula  ·  P pausa", x, ui.ALTURA - 38, LARGURA_TEXTO)
-    love.graphics.printf("M som  ·  F11 tela cheia  ·  F2 modo " .. (estado.modo_professor and "aluno" or "professor"),
+    love.graphics.printf("M som  ·  F11 tela cheia  ·  F2 detalhes",
         x, ui.ALTURA - 22, LARGURA_TEXTO)
 end
 

@@ -322,7 +322,7 @@ end
 function love.keypressed(tecla)
     if tecla == "f5" then recarregar() return end
     if tecla == "f11" and J.escala then J.escala.alternar_tela_cheia() return end
-    if tecla == "f2" then estado.modo_professor = not estado.modo_professor return end
+    if tecla == "f2" then estado.mostrar_detalhes = not estado.mostrar_detalhes return end
     if tecla == "escape" then love.event.quit() return end
     if tecla == "pageup" and estado.nivel < 10 then estado.nivel = estado.nivel + 1 iniciar() return end
     if tecla == "pagedown" and estado.nivel > 1 then estado.nivel = estado.nivel - 1 iniciar() return end
