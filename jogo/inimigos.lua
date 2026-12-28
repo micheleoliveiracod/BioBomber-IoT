@@ -30,7 +30,8 @@ inimigos.RESISTE_AO_FOGO = { encapsulada = true, superbacteria = true }
 
 -- Replicação viral (fase 4): a cada REPLICACAO segundos, um vírus encostado no tecido
 -- infecta uma célula e ela libera um vírus novo. MAX_REPLICAS limita quantos podem existir.
-inimigos.REPLICACAO = { influenza = 10 }
+inimigos.REPLICANTES = { influenza = true }
+inimigos.REPLICACAO = 10
 inimigos.MAX_REPLICAS = 8
 
 -- TODO 3.9 — Cria um inimigo do tipo dado na célula (c, l).
@@ -90,8 +91,8 @@ end
 -- Para quando já nasceram MAX_BROTOS. Devolve quantos brotos nasceram.
 -- "evitar" (opcional) é o defensor: o broto não nasce na casa dele nem encostado nele
 -- (distância de pelo menos 2 passos), para não tirar uma vida sem dar chance de reagir.
--- Se os vizinhos estiverem bloqueados (levedura presa num beco), o broto pode nascer DUAS
--- casas adiante, em linha reta, desde que a casa do meio seja de andar.
+-- Se faltar vizinho livre para algum dos dois brotos (corredor estreito ou beco), ele pode nascer
+-- DUAS casas adiante, em linha reta, desde que a casa do meio seja de andar.
 function inimigos.brotar(lista, mae, m, evitar)
     -- a célula (c, l) serve para um broto nascer?
     local function serve(c, l)
@@ -199,41 +200,54 @@ function inimigos.proximo_passo(m, origem, alvo, ocupado)
     return nil
 end
 
--- Replicação: cada vírus conta o tempo; quando passa de REPLICACAO segundos e ele está encostado
--- numa parede de tecido (a célula que ele infecta), nasce um vírus novo numa casa livre ao lado.
--- "evitar" (opcional) é o defensor: o vírus novo não nasce colado nele.
-function inimigos.replicar(lista, dt, m, evitar)
-    local total = #lista
-    for i = 1, total do                       -- só os que já existiam: os novos esperam a vez
-        local e = lista[i]
-        local intervalo = inimigos.REPLICACAO[e.tipo]
-        if intervalo then
-            e.relogio_replicacao = (e.relogio_replicacao or 0) + dt
-            if e.relogio_replicacao >= intervalo and #lista < inimigos.MAX_REPLICAS then
-                e.relogio_replicacao = 0
-                local encostado_no_tecido, livre = false, nil
-                for _, d in ipairs(bombas.DIRECOES) do
-                    local c, l = e.c + d.dc, e.l + d.dl
-                    local tipo = mapa.tipo(m, c, l)
-                    local longe = not evitar or math.abs(c - evitar.c) + math.abs(l - evitar.l) >= 2
-                    if tipo == "parede" then
-                        encostado_no_tecido = true
-                    elseif not livre and longe and colisao.pode_andar(tipo) and not inimigos.em(lista, c, l) then
-                        livre = { c = c, l = l }
-                    end
-                end
-                if encostado_no_tecido and livre then
-                    local novo = inimigos.novo(e.tipo, livre.c, livre.l)
-                    novo.vc, novo.vl = e.c, e.l     -- na tela, sai de perto de quem o gerou
-                    table.insert(lista, novo)
-                end
-            end
+-- Este inimigo pode infectar uma célula agora? Precisa estar encostado no tecido ("parede") e
+-- ter uma casa livre ao lado. Devolve a casa livre { c, l }, ou nil se não puder.
+local function casa_para_replicar(e, lista, m, evitar)
+    local encostado_no_tecido, livre = false, nil
+    for _, d in ipairs(bombas.DIRECOES) do
+        local c, l = e.c + d.dc, e.l + d.dl
+        local tipo = mapa.tipo(m, c, l)
+        local longe = not evitar or math.abs(c - evitar.c) + math.abs(l - evitar.l) >= 2
+        if tipo == "parede" then
+            encostado_no_tecido = true
+        elseif not livre and longe and colisao.pode_andar(tipo) and not inimigos.em(lista, c, l) then
+            livre = { c = c, l = l }
         end
     end
+    if encostado_no_tecido then return livre end
+    return nil
 end
 
--- Fase 4: "alvo" (opcional) é o defensor. Os PERSEGUIDORES vão atrás dele com Inimigo:perseguir;
--- de vez em quando (15%) dão um passo ao acaso, para não ficarem presos atrás de uma parede.
+-- Replicação: a cada REPLICACAO segundos, UM dos vírus da fase (sorteado) gera um vírus novo.
+-- "relogio" é uma tabela { tempo = 0 }, uma só para a fase inteira. Se cada vírus tivesse o seu
+-- relógio, no limite todos ficariam prontos ao mesmo tempo, e cada vírus eliminado seria reposto
+-- no quadro seguinte. Com um relógio único, eliminar um vírus sempre abre uma folga.
+-- "evitar" (opcional) é o defensor: o vírus novo não nasce colado nele.
+function inimigos.replicar(lista, relogio, dt, m, evitar)
+    relogio.tempo = relogio.tempo + dt
+    if relogio.tempo < inimigos.REPLICACAO then return end
+    relogio.tempo = 0                         -- recomeça mesmo no limite: a vez não fica guardada
+    if #lista >= inimigos.MAX_REPLICAS then return end
+
+    local candidatos = {}
+    for _, e in ipairs(lista) do
+        local casa = inimigos.REPLICANTES[e.tipo] and casa_para_replicar(e, lista, m, evitar)
+        if casa then
+            table.insert(candidatos, { mae = e, casa = casa })
+        end
+    end
+    if #candidatos == 0 then return end
+
+    local sorteado = candidatos[math.random(#candidatos)]
+    local mae, casa = sorteado.mae, sorteado.casa
+    local novo = inimigos.novo(mae.tipo, casa.c, casa.l)
+    novo.vc, novo.vl = mae.c, mae.l           -- na tela, sai de perto de quem o gerou
+    table.insert(lista, novo)
+end
+
+-- Fase 4: "alvo" (opcional) é o defensor. Os PERSEGUIDORES seguem o caminho mais curto até ele
+-- (inimigos.proximo_passo). Sem caminho, usam Inimigo:perseguir, que só tenta chegar mais perto.
+-- De vez em quando (15%) dão um passo ao acaso, para não ficarem previsíveis.
 function inimigos.atualizar(lista, dt, m, alvo)
     local function ocupado(c, l) return inimigos.em(lista, c, l) ~= nil end
     for _, e in ipairs(lista) do

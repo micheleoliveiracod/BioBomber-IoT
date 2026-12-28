@@ -29,6 +29,7 @@ local estado = {
     sensores = {},      -- FASE 4: nanossensores do nível
     monitor = nil,      -- FASE 4: o monitor do paciente (jogo/iot/painel.lua)
     relogio_amostra = 0,    -- FASE 4: tempo acumulado desde a última amostra
+    relogio_replicacao = { tempo = 0 },    -- FASE 4: tempo desde o último vírus novo (um relógio só)
     resultado_testes = nil,
     erro = nil,         -- mensagem de quando algum módulo não carrega
 }
@@ -95,6 +96,7 @@ local function carregar_nivel(n)
     estado.monitor = J.painel.novo()
     estado.sensores = {}
     estado.relogio_amostra = 0
+    estado.relogio_replicacao = { tempo = 0 }
     if estado.dados.iot then
         for i, s in ipairs(estado.mapa.sensores) do
             local sensor = J.Sensor.novo(estado.dados.regiao, i, s.c, s.l)
@@ -275,7 +277,7 @@ function love.update(dt)
 
     -- (fase 4: o defensor vira o alvo de quem persegue, como a influenza)
     J.inimigos.atualizar(estado.inimigos, dt, estado.mapa, a)
-    J.inimigos.replicar(estado.inimigos, dt, estado.mapa, a)   -- fase 4: o vírus se multiplica
+    J.inimigos.replicar(estado.inimigos, estado.relogio_replicacao, dt, estado.mapa, a)   -- fase 4: o vírus se multiplica
 
     -- >>> FASE 4 (passo 7): amostragem. A cada AMOSTRAGEM segundos cada sensor mede e publica.
     estado.relogio_amostra = estado.relogio_amostra + dt
