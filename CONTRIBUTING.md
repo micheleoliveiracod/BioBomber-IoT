@@ -17,7 +17,9 @@ Pedimos a gentileza de considerar estas premissas antes de se candidatar a uma i
 - **Rigor técnico.** Os conceitos devem estar corretos. Simplificações são aceitas quando não distorcem o conteúdo.
 - **Público jovem e adulto.** O jogo se destina a estudantes do ensino médio e da faculdade e a profissionais de qualquer área. Textos, visual, mecânicas e dificuldade devem ser adequados a esse público.
 
-Em caso de dúvida, pergunte na própria issue. Teremos prazer em conversar antes que você invista tempo na implementação.
+Quer só conversar sobre o projeto? Participe da [discussão aberta](https://github.com/micheleoliveiracod/BioBomber-IoT/discussions/36). As issues são para contribuir ou relatar um bug.
+
+Em caso de dúvida sobre uma issue, pergunte nela mesma. Teremos prazer em conversar antes que você invista tempo na implementação.
 
 ## Convenções
 
@@ -132,7 +134,7 @@ Rode os testes antes de cada commit e antes de abrir o PR:
 
 ```powershell
 .\testar.bat NN    # testes da fase NN
-.\testar.bat       # testes de todas as fases
+.\testar.bat       # testes de todas as fases concluídas
 ```
 
 - Mudou comportamento? Adicione ou ajuste o teste correspondente em `testes/`.
