@@ -1,26 +1,57 @@
 # Como contribuir com o BioBomber-IoT
 
-O BioBomber-IoT é um projeto **educacional e aberto**: um jogo construído em 10 fases para ensinar Lua, C, C++ e IoT, com o sistema imunológico como tema. Qualquer pessoa pode estudar o código, aprender com ele e ajudar o jogo a evoluir, seja corrigindo bugs, escrevendo testes, melhorando os roteiros ou propondo novidades.
+Agradecemos o seu interesse em contribuir com o BioBomber-IoT.
 
-Não precisa ter experiência. Se esta é a sua primeira contribuição em código aberto, este guia mostra o caminho inteiro.
+O projeto foi criado pela autora para o seu próprio estudo e está aberto à participação de outras pessoas. É um jogo construído em 10 fases que relaciona programação em Lua, C e C++, sistemas IoT e o sistema imunológico humano. Destina-se a jovens no ensino médio ou na faculdade que estão aprendendo programação e imunologia, e a adultos que atuam no mercado de trabalho e precisam aplicar essas tecnologias na indústria, na saúde ou em qualquer outra área. Você pode colaborar assumindo issues abertas ou relatando bugs.
+
+Pessoas com qualquer nível de experiência são bem-vindas. Se esta for a sua primeira contribuição em código aberto, este guia apresenta o caminho completo.
+
+## Premissas do projeto
+
+Pedimos a gentileza de considerar estas premissas antes de se candidatar a uma issue. Elas são permanentes:
+
+- **O código existe para ser lido.** Esta é a premissa mais importante. Prefira a solução clara à mais curta, use nomes que expliquem a intenção e comente o que o trecho faz e por que foi feito assim.
+- **Construção explicada.** Cada mudança deve permitir que o leitor entenda como o jogo foi construído. Explique no PR as decisões tomadas e respeite a ordem de conteúdos das fases.
+- **Aplicação profissional.** Prefira técnicas e práticas usadas em projetos reais, que o leitor possa levar para os estudos e para o trabalho.
+- **Conteúdos relacionados.** Sempre que possível, a mecânica do jogo, o conceito de programação ou de IoT e o conceito de imunologia devem se explicar mutuamente.
+- **Rigor técnico.** Os conceitos devem estar corretos. Simplificações são aceitas quando não distorcem o conteúdo.
+- **Público jovem e adulto.** O jogo se destina a estudantes do ensino médio e da faculdade e a profissionais de qualquer área. Textos, visual, mecânicas e dificuldade devem ser adequados a esse público.
+
+Em caso de dúvida, pergunte na própria issue. Teremos prazer em conversar antes que você invista tempo na implementação.
+
+## Convenções
 
 A convenção completa (branches, commits, PRs, Kanban e CI) está em [docs/gitflow.md](docs/gitflow.md). Este guia resume o que quem contribui de fora precisa seguir.
 
 ## Resumo
 
-1. Abra ou escolha uma **issue** e comente que vai trabalhar nela.
-2. Faça um **fork** do repositório.
-3. Crie a branch a partir da `develop`, seguindo o **Gitflow**.
-4. Faça **commits semânticos**, um por passo, cada um com o teste passando.
-5. Abra um **Pull Request padronizado** para a `develop` do repositório original.
+Toda contribuição começa em uma **issue**, sem exceção:
 
-Contribuições entram **somente por fork e Pull Request**. Ninguém faz push direto em `main` ou `develop`.
+1. Escolha uma **issue** aberta. Se encontrou um bug, abra uma issue para relatá-lo.
+2. **Candidate-se** a assumi-la, com um comentário na issue.
+3. **Aguarde a aprovação** da autora do projeto.
+4. Após a aprovação, faça um **fork** do repositório.
+5. Crie a branch a partir da `develop`, seguindo o **Gitflow**, e desenvolva o código.
+6. Faça **commits semânticos**, um por passo, cada um com o teste passando.
+7. Abra um **Pull Request padronizado** para a `develop` do repositório original.
+
+O código entra **somente por fork e Pull Request**. Ninguém faz push direto em `main` ou `develop`.
 
 ## 1. Comece por uma issue
 
-Antes de programar, abra uma issue usando um dos templates (bug, teste, documentação ou manutenção) ou escolha uma que já exista. Para mudanças grandes, como uma mecânica nova, espere a conversa na issue antes de começar. Assim ninguém investe tempo numa ideia que não vai entrar.
+O escopo do projeto é definido pela autora. Por isso, o trabalho só começa depois que ela aprova a sua candidatura.
+
+- **Features:** escolha uma issue já aberta e candidate-se a assumi-la. Features sem issue correspondente não fazem parte do escopo.
+- **Bugs:** abra uma issue com o template de bug. Se quiser fazer a correção, informe isso na issue e aguarde a aprovação.
+- **Testes, documentação e manutenção:** seguem a mesma regra e também começam em uma issue.
+
+**Como se candidatar:** comente na issue que deseja assumi-la e descreva brevemente como pretende resolvê-la.
+
+**Aguarde a aprovação antes de fazer o fork e programar.** Esse cuidado evita trabalho duplicado e respeita o seu tempo. Pull Requests sem uma issue aprovada poderão ser encerrados, com a orientação de retomar o processo pela issue.
 
 ## 2. Fork e clone
+
+Com a candidatura aprovada:
 
 1. No GitHub, clique em **Fork**.
 2. Clone o **seu** fork:
@@ -57,13 +88,13 @@ Toda branch de contribuição nasce da `develop` e volta para a `develop`:
 | `docs/<nome>` | roteiros, README e documentação | `docs/roteiro-fase03` |
 | `chore/<nome>` | CI, Makefile, configuração, refatoração | `chore/ci-cache-love` |
 
-As branches `release/*` e `hotfix/*` são usadas só pela mantenedora.
+As branches `release/*` e `hotfix/*` são usadas só pela autora.
 
 ```bash
 git switch -c bugfix/explosao-na-borda develop
 ```
 
-Uma branch resolve **um** assunto. Duas mudanças sem relação viram dois PRs.
+Uma branch resolve **uma** issue. Duas issues viram dois PRs.
 
 ## 4. Commits semânticos
 
@@ -108,17 +139,17 @@ git push origin bugfix/explosao-na-borda --force-with-lease
 1. No GitHub, abra o PR da branch do seu fork para a **`develop`** do repositório original.
 2. **Título:** o mesmo padrão dos commits, por exemplo `fix(fase03): corrige a explosão em cruz na borda do mapa`.
 3. **Corpo:** preencha o template que aparece automaticamente: contexto, camadas impactadas, o que mudou, como testar, checklist e observações.
-4. **Issue:** termine com `Closes #N` para a issue fechar no merge.
+4. **Issue:** termine com `Closes #N`, em que N é a issue que você assumiu. Ela fecha no merge.
 5. Mudanças visuais ou de jogabilidade ficam mais fáceis de revisar com um print ou GIF.
 
-A mantenedora revisa os PRs e faz o merge com `--no-ff`. Pedidos de ajuste fazem parte do processo e são uma boa oportunidade de aprender. Responda os comentários e faça novos commits na mesma branch: o PR se atualiza sozinho.
+A autora revisa os PRs e faz o merge com `--no-ff`. Pedidos de ajuste fazem parte do processo e são conduzidos com respeito e objetividade. Responda os comentários e faça novos commits na mesma branch: o PR se atualiza sozinho.
 
 ## Conteúdo de imunologia
 
-O jogo ensina imunologia. Ao escrever roteiros, dicas ou nomes de células e patógenos:
+O jogo representa o sistema imunológico humano. Ao escrever roteiros, textos do jogo ou nomes de células e patógenos:
 
 - confira a informação numa fonte confiável e cite-a no PR;
-- use linguagem simples, pensando em quem está aprendendo;
+- use linguagem clara, objetiva e profissional, e explique os termos técnicos sem deixar de usá-los;
 - não apresente o jogo como orientação médica.
 
 ## Licença

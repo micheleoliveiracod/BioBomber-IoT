@@ -1,10 +1,36 @@
 # BioBomber-IoT
 
-> **Projeto educacional e aberto.** Qualquer pessoa pode estudar o código, aprender com ele e
-> contribuir com a evolução do jogo. Veja [Como contribuir](#como-contribuir).
+> **Projeto de código aberto para jovens e adultos que querem ler e desenvolver código em Lua, C, C++
+> e sistemas IoT.** Contribuições são bem-vindas. Antes de começar, leia
+> [Objetivo e público](#objetivo-e-público) e [Como contribuir](#como-contribuir).
 
-Jogo no estilo Bomberman desenvolvido como projeto de estudo de **Lua, C, C++ e Internet das
-Coisas (IoT)**, tendo como domínio de aplicação o **sistema imunológico humano**.
+Jogo no estilo Bomberman que representa o **sistema de defesa do corpo humano** em mecânicas de
+jogo e em código, desenvolvido em **Lua, C e C++** com uma camada de **Internet das Coisas (IoT)**.
+
+## Objetivo e público
+O BioBomber-IoT foi criado pela autora para o seu próprio estudo e aberto à participação de
+outras pessoas. A intenção é que se torne um **acervo de estudo** para quem está aprendendo essas
+tecnologias ou precisa aplicá-las na indústria, na saúde ou em qualquer outra área de atuação.
+
+O projeto reúne e **relaciona** três assuntos em um único jogo:
+- **Programação:** leitura e desenvolvimento de código em Lua, C e C++, na ordem definida nas [fases](#fases).
+- **IoT:** sensores, telemetria e comunicação no modelo MQTT, em ambiente simulado.
+- **Sistema imunológico:** a defesa do corpo humano, representada nas regras do jogo e no código.
+
+**Aprender a ler código é parte central do projeto.** Na prática profissional, é comum precisar entender um
+sistema escrito por outra pessoa antes de modificá-lo. Por isso, quem abrir um arquivo deve conseguir
+entender o que ele faz, como foi construído e por que foi feito assim.
+
+**Público:**
+- **Jovens no ensino médio ou na faculdade** que estão aprendendo programação e imunologia.
+- **Adultos que atuam no mercado de trabalho**, em qualquer área, e precisam dessas tecnologias.
+
+O conteúdo é complexo e tratado com rigor técnico.
+
+Estas premissas são permanentes e orientam todas as decisões do projeto. Agradecemos a todos que as
+considerarem ao propor mudanças.
+
+## Visão geral
 
 Cada fase representa um sítio anatômico distinto, defendido por um tipo celular específico
 da resposta imune: neutrófilo, macrófago, célula NK, linfócito B ou linfócito T. Os agentes
@@ -88,9 +114,10 @@ A representação gráfica utiliza apenas primitivas geométricas desenhadas em 
 recursos de imagem externos.
 
 ## Como contribuir
-Contribuições são bem-vindas, inclusive de quem está começando. Toda contribuição segue as convenções do projeto:
+Contribuições são bem-vindas, de pessoas com qualquer nível de experiência. Pedimos, com gentileza, que cada contribuição respeite o [objetivo e o público](#objetivo-e-público) do projeto e siga estas convenções:
 
-- **Fork:** contribuições chegam só por fork e Pull Request, nunca por push direto.
+- **Issue:** toda contribuição, seja feature ou bug, começa em uma issue. Candidate-se a assumi-la e aguarde a aprovação da autora, que define o escopo do projeto.
+- **Fork:** após a aprovação, faça um fork, desenvolva o código e abra um Pull Request. Não há push direto.
 - **Gitflow:** a branch nasce da `develop` (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`) e o PR volta para a `develop`.
 - **Commits semânticos:** `<tipo>(<escopo>): <descrição>`, por exemplo `fix(fase03): corrige a explosão em cruz na borda`.
 - **PR padronizado:** título no mesmo formato dos commits, corpo preenchido com o template e CI verde.
