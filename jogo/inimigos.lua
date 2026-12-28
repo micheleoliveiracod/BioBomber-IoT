@@ -257,7 +257,7 @@ end
 -- Cada inimigo desconta dt da sua "espera". Quando ela chega a 0, ele dá um passo e a espera
 -- recomeça (INTERVALO do tipo). É assim que cada tipo anda numa velocidade diferente.
 function inimigos.atualizar(lista, dt, m, alvo)
-    -- função "ocupado" entregue ao perseguir: responde se já tem inimigo na célula
+    -- "ocupado" responde se já tem inimigo na célula; vai para o proximo_passo e para o perseguir
     local function ocupado(c, l) return inimigos.em(lista, c, l) ~= nil end
     for _, e in ipairs(lista) do
         e.espera = e.espera - dt

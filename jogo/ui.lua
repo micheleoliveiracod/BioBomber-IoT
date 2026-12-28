@@ -54,8 +54,7 @@ local function paragrafo_limitado(t, x, y, largura, altura_max, cor, tamanho)
 end
 
 -- Usa conversoes.formatar_tempo (da fase 1) quando ela já estiver escrita.
--- (pcall testa sem travar o jogo: quem ainda está na fase 1 vê "--:--" em vez de um erro)
--- Enquanto não estiver, mostra "--:--".
+-- Enquanto não estiver, mostra "--:--" (pcall testa sem travar o jogo se der erro).
 local function tempo_formatado(segundos)
     local ok, conv = pcall(require, "jogo.conversoes")
     if ok and type(conv.formatar_tempo) == "function" then

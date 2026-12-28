@@ -35,8 +35,8 @@ function sons.iniciar()
     if not (love.audio and love.sound) then return end
     if next(sons.fontes) then return end    -- já criados
 
-    -- Em todos os sons, "(1 - p)" faz o volume cair até zero no fim, e o número da frente
-    -- (0.25, 0.3...) é o volume máximo.
+    -- O número da frente (0.25, 0.3...) é o volume máximo. "(1 - p)" faz o volume cair até zero no
+    -- fim; na vitória e na derrota ele só diminui, para as notas continuarem audíveis.
     sons.fontes.colocar = gerar(0.07, function(t, p) return 0.25 * quadrada(660, t) * (1 - p) end)
 
     -- explosão: ruído (números sorteados) misturado com um som grave que vai descendo

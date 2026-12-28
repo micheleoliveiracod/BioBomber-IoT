@@ -73,7 +73,7 @@ function painel.desenhar(p, x, y, largura, mensagens)
 
         -- gráfico do histórico (estilo eletrocardiograma), à direita.
         -- Cada leitura vira um ponto; uma linha liga cada ponto ao anterior.
-        --   x: a leitura k fica k "degraus" para a direita (o gráfico tem MAX_HISTORICO degraus);
+        --   x: cada leitura fica um "degrau" à direita da anterior (cabem MAX_HISTORICO leituras);
         --   y: quanto maior a carga, mais alto o ponto. Na tela o y cresce para BAIXO,
         --      por isso a conta é "fundo do gráfico - altura da carga".
         local gx, gw, gh = x + largura - 128, 120, altura_linha - 8   -- posição, largura e altura
