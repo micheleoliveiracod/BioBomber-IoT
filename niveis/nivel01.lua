@@ -17,7 +17,7 @@ return {
     defensor = "Neutrófilo",
     ameaca = "Bactéria",
     descricao = "Bactérias entraram por um corte. Elas andam ao acaso e morrem com uma explosão de anticorpos. Elimine todas e ache a saída escondida no biofilme.",
-    imunologia = "Imunidade inata: o neutrófilo é a primeira célula de defesa a chegar numa infecção e destrói bactérias.",
+    imunologia = "Imunidade inata: os macrófagos já estão no tecido. O neutrófilo é uma das primeiras células recrutadas do sangue: ele fagocita e destrói bactérias.",
     tempo = 180,
     iot = false,
     -- Paleta da fase (mapa.desenhar): ferida na pele

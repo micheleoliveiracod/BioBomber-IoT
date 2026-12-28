@@ -1,4 +1,4 @@
--- Implementacao Fase 2 · Lua: if / elseif / else  (docs/licoes/fase02.md, passo 2)
+-- Implementacao Fase 2 · Lua: if / elseif / else  (docs/roteiros/fase02.md, passo 2)
 --
 -- Informacoes:
 -- jogo/dano.lua — o que acontece quando a explosão de anticorpos acerta alguém.
