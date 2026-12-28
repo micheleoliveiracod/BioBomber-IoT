@@ -1,4 +1,4 @@
--- Implementacao Fase 1 · criar e desenhar o agente (docs/licoes/fase01.md, passo 4)
+-- Implementacao Fase 1 · criar e desenhar o agente (docs/roteiros/fase01.md, passo 4)
 -- jogo/agente.lua — célula efetora controlada pelo jogador.
 
 
@@ -45,7 +45,7 @@ love.graphics.circle("fill", x + r * 1.6, y, r)
 end
 
 -- ===================== FASE 2 =====================
--- Implementacao Fase 2 · Lua: if / elseif / else  (docs/licoes/fase02.md, passos 3 e 4)
+-- Implementacao Fase 2 · Lua: if / elseif / else  (docs/roteiros/fase02.md, passos 3 e 4)
 
 -- TODO 2.1 — Transforma a tecla apertada numa direção (dc, dl), usando if / elseif / else.
 -- Cada direção aceita duas teclas (seta ou WASD), então eu junto as duas com "or":

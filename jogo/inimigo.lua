@@ -1,4 +1,4 @@
--- Implementacao Fase 4 · Lua: orientação a objetos com metatables  (docs/licoes/fase04.md, passos 1 e 2)
+-- Implementacao Fase 4 · Lua: orientação a objetos com metatables  (docs/roteiros/fase04.md, passos 1 e 2)
 --
 -- Informacoes:
 -- jogo/inimigo.lua — a CLASSE Inimigo.

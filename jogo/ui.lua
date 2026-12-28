@@ -3,7 +3,7 @@
 --
 -- O painel tem dois modos:
 --   - painel simples (padrão): só o que ajuda a jogar e a entender a fase;
---   - detalhes técnicos (F2): mostra também os testes da fase e o arquivo da lição.
+--   - detalhes técnicos (F2): mostra também os testes da fase e o arquivo do roteiro.
 -- O painel é montado de cima para baixo: cada bloco mede a altura do próprio texto
 -- e o próximo começa logo abaixo. Assim nada se sobrepõe, qualquer que seja o tamanho do texto.
 
@@ -150,7 +150,7 @@ function ui.painel_lateral(estado, extras)
         y = y + extras.monitor(x - 4, y, LARGURA_TEXTO + 8) + 10
     end
 
-    -- detalhes técnicos: testes e lição
+    -- detalhes técnicos: testes e roteiro
     if estado.mostrar_detalhes then
         local r = estado.resultado_testes
         local py = ui.ALTURA - 112
@@ -162,7 +162,7 @@ function ui.painel_lateral(estado, extras)
                 love.graphics.printf("Primeira falha: " .. r.primeira_falha, x, py + 16, LARGURA_TEXTO)
             end
         end
-        texto(string.format("Lição: docs/licoes/fase%02d.md", estado.nivel), x, py + 36, { 0.6, 0.9, 1 }, 13)
+        texto(string.format("Roteiro: docs/roteiros/fase%02d.md", estado.nivel), x, py + 36, { 0.6, 0.9, 1 }, 13)
     end
 
     -- ajuda no rodapé
