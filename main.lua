@@ -21,7 +21,7 @@
 --     niveis/nivelNN.lua     o desenho e os textos de cada fase
 --     testes/                os testes de cada fase
 --
--- As marcas ">>> FASE N (passo X)" mostram onde cada lição (docs/licoes) mexe neste arquivo.
+-- As marcas ">>> FASE N (passo X)" mostram onde cada roteiro (docs/roteiros) mexe neste arquivo.
 
 -- Todos os módulos do jogo ficam na tabela J. É assim que o F5 consegue recarregar tudo.
 local J = {}
