@@ -120,7 +120,7 @@ Contribuições são bem-vindas, de pessoas com qualquer nível de experiência.
 - **Fork:** após a aprovação, faça um fork, desenvolva o código e abra um Pull Request. Não há push direto.
 - **Moldes:** os arquivos de todas as fases trazem comentários, dicas e instruções. O código é escrito por quem assume a issue.
 - **Escopo:** contribuições alteram o código do jogo e os testes. A documentação e os roteiros de desenvolvimento são mantidos pelo projeto.
-- **Gitflow:** a branch nasce da `develop` (`feature/`, `bugfix/`, `test/`, `chore/`) e o PR volta para a `develop`.
+- **Gitflow:** a branch nasce da `develop` (`feature/`, `bugfix/`, `test/`, `refactor/`) e o PR volta para a `develop`.
 - **Commits semânticos:** `<tipo>(<escopo>): <descrição>`, por exemplo `fix(fase03): corrige a explosão em cruz na borda`.
 - **PR padronizado:** título no mesmo formato dos commits, corpo preenchido com o template e CI verde.
 

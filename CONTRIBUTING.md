@@ -100,9 +100,9 @@ Toda branch de contribuição nasce da `develop` e volta para a `develop`:
 | `feature/faseNN-<nome>` | desenvolvimento de uma fase | `feature/fase05-c-funcoes` |
 | `bugfix/<nome>` | correção de bug | `bugfix/explosao-na-borda` |
 | `test/<nome>` | novo teste ou revisão de teste | `test/colisao-com-parede` |
-| `chore/<nome>` | refatoração | `chore/simplifica-mapa` |
+| `refactor/<nome>` | refatoração | `refactor/simplifica-mapa` |
 
-As branches `docs/*`, `release/*` e `hotfix/*` são reservadas à manutenção do projeto.
+As branches `docs/*`, `chore/*`, `release/*` e `hotfix/*` são reservadas à manutenção do projeto.
 
 ```bash
 git switch -c bugfix/explosao-na-borda develop
