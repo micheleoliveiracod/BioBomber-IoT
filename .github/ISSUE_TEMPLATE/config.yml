@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: 💬 Conversar sobre o projeto
+    url: https://github.com/micheleoliveiracod/BioBomber-IoT/discussions
+    about: Dúvidas, ideias e impressões, sem precisar contribuir
   - name: 📚 Documentação do Projeto
     url: https://github.com/micheleoliveiracod/BioBomber-IoT/blob/main/README.md
     about: Mapa das fases e organização do repositório
