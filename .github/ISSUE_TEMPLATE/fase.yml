@@ -69,7 +69,7 @@ body:
     attributes:
       label: Referências
       placeholder: |
-        - `docs/licoes/faseNN.md`
+        - `docs/roteiros/faseNN.md`
         - `testes/faseNN_teste.lua`
     validations:
       required: false

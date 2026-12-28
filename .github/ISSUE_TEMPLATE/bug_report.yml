@@ -61,7 +61,7 @@ body:
         - jogo/iot/ (sensores, broker, monitor)
         - nativo/ (C/C++)
         - testes/
-        - docs/licoes/
+        - docs/roteiros/
         - CI/CD
         - Outro
     validations:

@@ -8,7 +8,7 @@
 - [ ] IoT (`jogo/iot/`)
 - [ ] Nativo C/C++ (`nativo/`)
 - [ ] Testes (`testes/`)
-- [ ] Documentação (`docs/`, `README.md`)
+- [ ] Documentação (`docs/`, `README.md`): reservada à manutenção do projeto
 - [ ] Configuração (`.github/`, `FASE_CONCLUIDA`, `Makefile`)
 
 ## O que mudou
@@ -26,7 +26,8 @@
 ## Checklist
 
 - [ ] A candidatura à issue foi aprovada
-- [ ] PR para a `develop`, de uma branch que nasceu dela (`feature/`, `bugfix/`, `test/`, `docs/`, `chore/`); contribuição externa vem de um fork
+- [ ] Contribuição externa: a documentação e `.github/` não foram alterados
+- [ ] PR para a `develop`, de uma branch que nasceu dela (`feature/`, `bugfix/`, `test/`, `refactor/`); contribuição externa vem de um fork
 - [ ] Título do PR e commits no padrão `<tipo>(<escopo>): <descrição>`
 - [ ] Integração contínua aprovada (testes das fases 1 a NN)
 - [ ] Cada passo do roteiro tem o seu teste `passo N · ...` passando

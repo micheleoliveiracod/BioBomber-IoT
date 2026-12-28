@@ -1,8 +1,14 @@
 name: 📚 Documentation
-description: Melhorias nos roteiros, no README ou no guia de Gitflow
+description: Relatar um erro ou um trecho confuso na documentação
 title: "docs: "
 labels: ["docs"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 📚 Relatar um problema na documentação
+        Agradecemos o relato. A documentação não recebe Pull Requests: a correção é feita pela manutenção do projeto.
+
   - type: textarea
     id: context
     attributes:
@@ -14,7 +20,7 @@ body:
   - type: textarea
     id: scope
     attributes:
-      label: Escopo
+      label: Onde está o problema
       placeholder: |
         - Arquivo 1
         - Arquivo 2
@@ -26,11 +32,10 @@ body:
     attributes:
       label: Tipo de Documentação
       options:
-        - Roteiro (docs/licoes/faseNN.md)
+        - Roteiro de desenvolvimento (docs/roteiros/faseNN.md)
         - Preparação do ambiente
         - Gitflow / fluxo de trabalho
         - README / PLANO
-        - Comentários no código
         - Outro
     validations:
       required: true

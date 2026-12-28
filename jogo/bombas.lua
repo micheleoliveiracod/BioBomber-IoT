@@ -1,4 +1,4 @@
--- Implementacao Fase 3 · Lua: laços (for / while) e listas  (docs/licoes/fase03.md, passos 3 e 4)
+-- Implementacao Fase 3 · Lua: laços (for / while) e listas  (docs/roteiros/fase03.md, passos 3 e 4)
 --
 -- Informacoes:
 -- jogo/bombas.lua — as cápsulas de anticorpos.

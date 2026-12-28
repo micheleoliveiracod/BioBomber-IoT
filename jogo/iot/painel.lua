@@ -1,4 +1,4 @@
--- Implementacao Fase 4 · IoT: monitor do paciente  (docs/licoes/fase04.md, passo 8)
+-- Implementacao Fase 4 · IoT: monitor do paciente  (docs/roteiros/fase04.md, passo 8)
 --
 -- Informacoes:
 -- jogo/iot/painel.lua — o monitor do paciente, que ASSINA os tópicos dos sensores.

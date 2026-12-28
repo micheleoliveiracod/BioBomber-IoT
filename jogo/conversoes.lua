@@ -1,4 +1,4 @@
--- Implementacao Fase 1 · Lua: aritmética e funções simples  (docs/licoes/fase01.md, passos 2 e 3)
+-- Implementacao Fase 1 · Lua: aritmética e funções simples  (docs/roteiros/fase01.md, passos 2 e 3)
 --
 -- Informacoes:
 -- jogo/conversoes.lua — determina contas simples usadas pelo jogo todo.

@@ -1,4 +1,4 @@
--- Implementacao Fase 3 · Lua: tabelas como lista e como dicionário, ipairs e pairs  (docs/licoes/fase03.md, passo 5)
+-- Implementacao Fase 3 · Lua: tabelas como lista e como dicionário, ipairs e pairs  (docs/roteiros/fase03.md, passo 5)
 --
 -- Informacoes:
 -- jogo/inimigos.lua — os agentes agressores (bactérias, leveduras, vírus...).

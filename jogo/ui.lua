@@ -3,7 +3,7 @@
 --
 -- O painel tem dois modos:
 --   - painel simples (padrão): só o que ajuda a jogar e a entender a fase;
---   - detalhes técnicos (F2): mostra também os testes da fase e o arquivo da lição.
+--   - detalhes técnicos (F2): mostra também os testes da fase e o arquivo do roteiro.
 -- O painel é montado de cima para baixo: cada bloco mede a altura do próprio texto
 -- e o próximo começa logo abaixo. Assim nada se sobrepõe, qualquer que seja o tamanho do texto.
 
@@ -171,7 +171,7 @@ function ui.painel_lateral(estado, extras)
         y = y + extras.monitor(x - 4, y, LARGURA_TEXTO + 8) + 10
     end
 
-    -- detalhes técnicos: testes e lição na mesma linha; a primeira falha usa o que sobrar até o rodapé
+    -- detalhes técnicos: testes e roteiro na mesma linha; a primeira falha usa o que sobrar até o rodapé
     if estado.mostrar_detalhes then
         local r = estado.resultado_testes
         local py = y - 6   -- aproveita parte do espaço entre blocos: na fase 4 a sobra é pequena
@@ -182,7 +182,7 @@ function ui.painel_lateral(estado, extras)
             texto(placar, x, py, cor, 13)
             lx = x + escala.fonte(13):getWidth(placar)
         end
-        texto(string.format("Lição: docs/licoes/fase%02d.md", estado.nivel), lx, py, { 0.6, 0.9, 1 }, 13)
+        texto(string.format("Roteiro: docs/roteiros/fase%02d.md", estado.nivel), lx, py, { 0.6, 0.9, 1 }, 13)
         if r and r.primeira_falha then
             paragrafo_limitado("Primeira falha: " .. r.primeira_falha, x, py + 16, LARGURA_TEXTO,
                 ui.ALTURA - 54 - (py + 16), { 1, 0.7, 0.7 }, 13)
