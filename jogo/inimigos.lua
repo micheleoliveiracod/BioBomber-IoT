@@ -173,7 +173,7 @@ end
 --   2. tira o primeiro da fila; se chegou no alvo, devolve a direção do 1º passo;
 --   3. senão, põe no fim da fila os vizinhos dele que ainda não foram visitados.
 -- Como a fila anda por "ondas" (1 passo, depois 2, depois 3...), o primeiro a chegar é o mais curto.
--- Sem caminho (alvo cercado por parede ou biofilme), devolve nil.
+-- Sem caminho (alvo cercado por parede, biofilme ou em cima de uma cápsula), devolve nil.
 -- "ocupado" (opcional) só vale para o primeiro passo: não dá para entrar onde já tem alguém.
 function inimigos.proximo_passo(m, origem, alvo, ocupado)
     local function chave(c, l) return l * 1000 + c end   -- um número diferente para cada célula

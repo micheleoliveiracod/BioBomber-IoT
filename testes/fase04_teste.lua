@@ -174,4 +174,3 @@ return {
         t.igual(#lista, inimigos.MAX_REPLICAS, "e só um")
     end },
 }
-

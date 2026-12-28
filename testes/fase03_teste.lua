@@ -218,4 +218,3 @@ return {
         t.igual(e.vida, 1, "a explosão direta quebra a cápsula")
     end },
 }
-
