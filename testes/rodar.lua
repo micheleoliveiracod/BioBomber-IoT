@@ -68,29 +68,24 @@ function M.resultado(fase)
     return r
 end
 
--- O arquivo de testes da fase existe? (No LÖVE o caminho é relativo à pasta do jogo.)
-local function tem_testes(fase)
-    local caminho = string.format("testes/fase%02d_teste.lua", fase)
+-- Qual foi a última fase concluída? (Lê o arquivo FASE_CONCLUIDA, o mesmo que o CI usa.)
+local function fase_concluida()
+    local texto
     if love and love.filesystem then
-        return love.filesystem.getInfo(caminho) ~= nil
+        texto = love.filesystem.read("FASE_CONCLUIDA")
+    else
+        local f = io.open("FASE_CONCLUIDA", "r")
+        if f then texto = f:read("*a") f:close() end
     end
-    local f = io.open(caminho, "r")
-    if f then f:close() return true end
-    return false
+    return tonumber((texto or ""):match("%d+")) or 0
 end
 
 -- Roda os testes, mostra o resultado e devolve quantos falharam.
 -- Com um número em "fase", roda só essa fase.
 -- Com "ate", roda da 1 até "ate" (e falta de arquivo de teste conta como falha: é assim que o CI usa).
--- Sem nenhum dos dois, roda da 1 até a última fase que já tem arquivo de testes.
+-- Sem nenhum dos dois, roda da 1 até a última fase concluída: as seguintes ainda são moldes.
 function M.executar(fase, ate)
-    local ultima_com_testes = 0
-    if not fase and not ate then
-        for f = 1, 10 do
-            if tem_testes(f) then ultima_com_testes = f end
-        end
-    end
-    local primeira, ultima = fase or 1, fase or ate or ultima_com_testes
+    local primeira, ultima = fase or 1, fase or ate or fase_concluida()
     local falhas = 0
     for f = primeira, ultima do
         local r = M.resultado(f)
