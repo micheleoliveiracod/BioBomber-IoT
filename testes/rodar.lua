@@ -1,7 +1,7 @@
 -- testes/rodar.lua: roda os testes automáticos de cada fase.
 --
 -- Dá para usar de três jeitos:
---   1) Dentro do jogo: o painel lateral mostra "Testes da fase N: x/y".
+--   1) Dentro do jogo: o painel lateral mostra "Testes: x/y" (detalhes técnicos, F2).
 --   2) No terminal, com o LÖVE:  lovec . --teste 3     (só a fase 3)
 --                                lovec . --teste       (todas)
 --   3) No terminal, com LuaJIT:  luajit testes/rodar.lua 3
