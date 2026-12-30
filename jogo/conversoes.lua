@@ -53,4 +53,13 @@ function conversoes.calcular_pontos(eliminados, tempo_restante, vidas)
     return pontos_eliminados + pontos_tempo + pontos_vidas
 end
 
+-- Centro de uma célula, em pixels. Usado por todos os desenhos (defensor, inimigos, cápsulas...).
+-- É o canto da célula (celula_para_pixel) mais meia célula.
+-- Exemplo: centro_da_celula(3, 2, 40) == 100, 60
+function conversoes.centro_da_celula(c, l, tam)
+    local x = conversoes.celula_para_pixel(c, tam) + tam / 2
+    local y = conversoes.celula_para_pixel(l, tam) + tam / 2
+    return x, y
+end
+
 return conversoes

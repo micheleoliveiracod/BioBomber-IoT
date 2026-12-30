@@ -7,6 +7,7 @@
 
 local config = require("jogo.config")
 local mapa = require("jogo.mapa")
+local conversoes = require("jogo.conversoes")
 
 local bombas = {}
 
@@ -70,11 +71,15 @@ function bombas.celulas_explosao(m, b)
     return celulas
 end
 
--- Desenha as cápsulas: um círculo dourado que pisca mais rápido quando o pavio está acabando.
+-- Desenha as cápsulas: um círculo dourado que pulsa mais rápido quando o pavio está acabando.
 function bombas.desenhar(lista, tam)
     for _, b in ipairs(lista) do
-        local x, y = (b.c - 1) * tam + tam / 2, (b.l - 1) * tam + tam / 2
-        local pulso = 1 + 0.08 * math.sin((config.PAVIO_BOMBA - b.tempo) * (4 + 10 / math.max(b.tempo, 0.3)))
+        local x, y = conversoes.centro_da_celula(b.c, b.l, tam)
+        -- math.sin vai e volta entre -1 e 1: o círculo cresce e encolhe 8%.
+        -- "rapidez" aumenta quando sobra pouco tempo, então o pulso acelera perto de explodir.
+        local passou = config.PAVIO_BOMBA - b.tempo
+        local rapidez = 4 + 10 / math.max(b.tempo, 0.3)
+        local pulso = 1 + 0.08 * math.sin(passou * rapidez)
         love.graphics.setColor(config.COR_BOMBA)
         love.graphics.circle("fill", x, y, tam * 0.3 * pulso)
         love.graphics.setColor(1, 1, 1, 0.7)
@@ -83,6 +88,8 @@ function bombas.desenhar(lista, tam)
 end
 
 -- Um anticorpo (imunoglobulina) em forma de Y, girado no ângulo "ang".
+-- O Y é feito de 3 linhas que saem do meio: o "pé" para baixo e os dois "braços" para cima.
+-- A função p(dx, dy) gira um ponto em volta de (x, y): é a fórmula de rotação da geometria.
 local function anticorpo(x, y, tam, ang)
     local c, s = math.cos(ang), math.sin(ang)
     local function p(dx, dy) return x + dx * c - dy * s, y + dx * s + dy * c end
@@ -98,12 +105,15 @@ end
 -- Desenha os anticorpos numa célula atingida. "progresso" vai de 0 (acabou de explodir) a 1 (sumindo).
 -- Um brilho que apaga e três anticorpos em Y que se espalham e giram.
 function bombas.desenhar_explosao(c, l, tam, progresso)
-    local x, y = (c - 1) * tam + tam / 2, (l - 1) * tam + tam / 2
+    local x, y = conversoes.centro_da_celula(c, l, tam)
     local cor = config.COR_EXPLOSAO
-    love.graphics.setColor(cor[1], cor[2], cor[3], 0.75 * (1 - progresso))
+    local some = 1 - progresso   -- 1 no começo, 0 no fim: usado como transparência (alfa)
+    love.graphics.setColor(cor[1], cor[2], cor[3], 0.75 * some)
     love.graphics.rectangle("fill", x - tam * 0.46, y - tam * 0.46, tam * 0.92, tam * 0.92, tam * 0.25)
-    love.graphics.setColor(1, 1, 1, 0.9 * (1 - progresso))
+    love.graphics.setColor(1, 1, 1, 0.9 * some)
     love.graphics.setLineWidth(2)
+    -- 3 anticorpos, um a cada 1/3 de volta (2 * math.pi / 3 = 120 graus). Eles giram e se afastam
+    -- do centro conforme o progresso. O (c * 3 + l) só muda o ângulo inicial de cada célula.
     for k = 0, 2 do
         local ang = k * 2 * math.pi / 3 + progresso * 2.5 + (c * 3 + l) * 0.7
         local raio = tam * (0.08 + 0.26 * progresso)

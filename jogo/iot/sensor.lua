@@ -11,6 +11,8 @@
 --
 -- O sensor mede a CARGA PATOGÊNICA: quantos agentes agressores estão perto dele.
 
+local conversoes = require("jogo.conversoes")
+
 local Sensor = {}
 Sensor.__index = Sensor
 
@@ -52,9 +54,14 @@ end
 -- O alcance (losango) só aparece com mostrar_alcance, quando o defensor está por perto,
 -- para não encher o mapa de linhas.
 function Sensor:desenhar(tam, mostrar_alcance)
-    local x, y = (self.c - 1) * tam + tam / 2, (self.l - 1) * tam + tam / 2
+    local x, y = conversoes.centro_da_celula(self.c, self.l, tam)
+    -- intensidade: 0 sem agressores perto, 1 com 3 ou mais.
+    -- Com ela a cor vai do azul (calmo) para o vermelho (alerta): mais vermelho, menos verde e azul.
     local intensidade = math.min(1, self.ultima / 3)
-    love.graphics.setColor(0.4 + 0.6 * intensidade, 0.8 - 0.5 * intensidade, 1 - 0.7 * intensidade, 0.9)
+    local vermelho = 0.4 + 0.6 * intensidade
+    local verde = 0.8 - 0.5 * intensidade
+    local azul = 1 - 0.7 * intensidade
+    love.graphics.setColor(vermelho, verde, azul, 0.9)
     love.graphics.circle("fill", x, y, tam * 0.16)
     love.graphics.setColor(1, 1, 1, 0.25 + 0.35 * intensidade)
     if mostrar_alcance then
@@ -62,7 +69,7 @@ function Sensor:desenhar(tam, mostrar_alcance)
         local r = tam * (0.5 + self.raio)
         love.graphics.polygon("line", x, y - r, x + r, y, x, y + r, x - r, y)
     end
-    love.graphics.print(self.id:sub(-2), x - tam * 0.42, y - tam * 0.48)
+    love.graphics.print(self.id:sub(-2), x - tam * 0.42, y - tam * 0.48)   -- "sensor03" -> "03"
 end
 
 return Sensor

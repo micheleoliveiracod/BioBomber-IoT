@@ -27,6 +27,11 @@ return {
         t.igual(conv.pixel_para_celula(39, 40), 1)
         t.igual(conv.pixel_para_celula(85, 40), 3)
     end },
+    { "apoio · centro_da_celula", function(t)
+        local conv = require("jogo.conversoes")
+        local x, y = conv.centro_da_celula(3, 2, 40)
+        t.igual(x, 100, "x"); t.igual(y, 60, "y")
+    end },
     { "passo 3 · formatar_tempo", function(t)
         local conv = require("jogo.conversoes")
         t.igual(conv.formatar_tempo(125), "02:05")
