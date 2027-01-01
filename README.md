@@ -88,11 +88,14 @@ Pessoas com qualquer nível de experiência são bem-vindas. O caminho é sempre
 4. **Pull Request:** abra o PR para a `develop`, com o template preenchido.
 5. **Merge:** acontece com o CI todo verde e a aprovação da manutenção do projeto.
 
-**Aberto a contribuições:** `jogo/`, `niveis/`, `nativo/`, `testes/`, `main.lua` e `FASE_CONCLUIDA`. Os demais arquivos, inclusive a documentação, são alterados somente pela manutenção do projeto.
+**Aberto a contribuições:** `jogo/`, `niveis/`, `nativo/`, `testes/`, `main.lua` e `FASE_CONCLUIDA`, além da sua linha em `CONTRIBUTORS.md`. Os demais arquivos, inclusive a documentação, são alterados somente pela manutenção do projeto.
 
 O desenvolvimento acontece na `develop`. A `main` recebe a versão final, `v1.0`, depois das 10 fases.
 
 Leia o guia completo em [CONTRIBUTING.md](CONTRIBUTING.md) e as convenções de branches e commits em [docs/gitflow.md](docs/gitflow.md).
+
+## Contribuidores
+Quem participou do projeto, com os Pull Requests de cada pessoa, está em [CONTRIBUTORS.md](CONTRIBUTORS.md). Ao contribuir, adicione o seu nome.
 
 ## Licença
 Distribuído sob a [Licença MIT](LICENSE). É permitido usar, estudar, modificar e redistribuir o projeto, desde que o aviso de copyright e a licença sejam mantidos.

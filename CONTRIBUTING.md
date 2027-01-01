@@ -63,6 +63,7 @@ O projeto fornece os arquivos de todas as fases com comentários, dicas e instru
 | `nativo/` | biblioteca em C e C++ (fases 5 a 10) |
 | `main.lua` | integração das fases ao jogo |
 | `FASE_CONCLUIDA` | número da última fase concluída, atualizado ao terminar uma fase |
+| `CONTRIBUTORS.md` | somente a sua própria linha |
 
 O restante, inclusive `docs/`, os roteiros, o `README.md` e `.github/`, é alterado somente pela manutenção do projeto. Encontrou um erro nesses arquivos? Abra uma issue com o template de documentação.
 
@@ -156,8 +157,35 @@ git push origin bugfix/explosao-na-borda --force-with-lease
 3. **Corpo:** preencha o template que aparece automaticamente: contexto, camadas impactadas, o que mudou, como testar, checklist e observações.
 4. **Issue:** termine com `Closes #N`, em que N é a issue que você assumiu. Ela fecha no merge.
 5. Mudanças visuais ou de jogabilidade ficam mais fáceis de revisar com um print ou GIF.
+6. Com o PR aberto, adicione o seu nome à lista de contribuidores, conforme a [seção 7](#7-seu-nome-na-lista-de-contribuidores).
 
 Todo PR passa por revisão e aprovação antes do merge, feito com `--no-ff`. Pedidos de ajuste fazem parte do processo e são conduzidos com respeito e objetividade. Responda os comentários e faça novos commits na mesma branch: o PR se atualiza sozinho.
+
+## 7. Seu nome na lista de contribuidores
+
+O [CONTRIBUTORS.md](CONTRIBUTORS.md) reúne quem participou do projeto. Cada pessoa adiciona a própria linha, no mesmo Pull Request da contribuição:
+
+1. Abra o PR. O GitHub gera o número dele.
+2. Na mesma branch, adicione a sua linha **ao fim da tabela Contribuidores**, trocando `N` pelo número do PR:
+
+   ```markdown
+   | Seu Nome | [@seu-usuario](https://github.com/seu-usuario) | [#N](https://github.com/micheleoliveiracod/BioBomber-IoT/pull/N) |
+   ```
+
+3. Faça o commit e o push. O PR se atualiza sozinho:
+
+   ```bash
+   git add CONTRIBUTORS.md
+   git commit -m "chore(contribuidores): adiciona seu-usuario"
+   git push
+   ```
+
+Regras do arquivo:
+
+- **Altere somente a sua linha.**
+- **Já está na lista?** Acrescente o novo PR à sua linha, sem criar outra.
+- **Nome:** pode ser o seu nome ou um apelido. Participar da lista é opcional.
+- **Conflito no arquivo?** Mantenha as linhas de todas as pessoas.
 
 ## Conteúdo de imunologia
 
