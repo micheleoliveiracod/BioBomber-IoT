@@ -63,7 +63,7 @@ O projeto fornece os arquivos de todas as fases com comentários, dicas e instru
 | `nativo/` | biblioteca em C e C++ (fases 5 a 10) |
 | `main.lua` | integração das fases ao jogo |
 | `FASE_CONCLUIDA` | número da última fase concluída, atualizado ao terminar uma fase |
-| `CONTRIBUTORS.md` | somente a sua própria linha e o link do seu PR |
+| `CONTRIBUTORS.md` | somente a sua própria linha |
 
 O restante, inclusive `docs/`, os roteiros, o `README.md` e `.github/`, é alterado somente pela manutenção do projeto. Encontrou um erro nesses arquivos? Abra uma issue com o template de documentação.
 
@@ -169,16 +169,10 @@ O [CONTRIBUTORS.md](CONTRIBUTORS.md) reúne quem participou do projeto. Cada pes
 2. Na mesma branch, adicione a sua linha **ao fim da tabela Contribuidores**, trocando `N` pelo número do PR:
 
    ```markdown
-   | Seu Nome | [@seu-usuario](https://github.com/seu-usuario) | [#N] |
+   | Seu Nome | [@seu-usuario](https://github.com/seu-usuario) | [#N](https://github.com/micheleoliveiracod/BioBomber-IoT/pull/N) |
    ```
 
-3. Adicione o link do PR ao fim do arquivo, na lista em ordem numérica:
-
-   ```markdown
-   [#N]: https://github.com/micheleoliveiracod/BioBomber-IoT/pull/N
-   ```
-
-4. Faça o commit e o push. O PR se atualiza sozinho:
+3. Faça o commit e o push. O PR se atualiza sozinho:
 
    ```bash
    git add CONTRIBUTORS.md
@@ -188,7 +182,7 @@ O [CONTRIBUTORS.md](CONTRIBUTORS.md) reúne quem participou do projeto. Cada pes
 
 Regras do arquivo:
 
-- **Altere somente a sua linha** e o link do seu PR.
+- **Altere somente a sua linha.**
 - **Já está na lista?** Acrescente o novo PR à sua linha, sem criar outra.
 - **Nome:** pode ser o seu nome ou um apelido. Participar da lista é opcional.
 - **Conflito no arquivo?** Mantenha as linhas de todas as pessoas.
